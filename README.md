@@ -10,7 +10,7 @@
 
 项目按需维护，日常改动合入 `dev`。参与开发见[贡献指南](CONTRIBUTING.md)，安全问题报告见[安全政策](SECURITY.md)。
 
-最新源码预览为 [v0.1.0-preview.6](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.6)，通过 Git Tag 获取。本版加入同一课程的多班级教务，覆盖选班、作业考试和成绩归档。改动和验收范围见 [preview.6 版本说明](docs/releases/v0.1.0-preview.6.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
+最新源码预览为 [v0.1.0-preview.7](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.7)。本版更新后端内嵌的 Tomcat 和独立验收环境的 Grafana。改动和验收范围见 [preview.7 版本说明](docs/releases/v0.1.0-preview.7.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 多班级的开课配置、教师与助教职责、学员转班和结班规则见[班级教务](docs/classroom-teaching.md)。
 
@@ -53,7 +53,7 @@ python deploy/compact/setup.py up
 以下命令以 **Windows PowerShell** 为例，后续均在仓库根目录执行：
 
 ```powershell
-git clone --branch v0.1.0-preview.6 https://github.com/W205614/Vocational-school.git
+git clone --branch v0.1.0-preview.7 https://github.com/W205614/Vocational-school.git
 cd Vocational-school
 python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci
