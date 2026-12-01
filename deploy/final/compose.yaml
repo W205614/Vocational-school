@@ -1,3 +1,4 @@
+# Retired deployment. For daily use see deploy/compact/README.md.
 name: zhixuetang-final
 services:
   app-data:

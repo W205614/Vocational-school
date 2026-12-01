@@ -12,6 +12,7 @@ sys.path.insert(0, str(ACC))
 from start_service import MODULES
 
 RELEASE = 'ee045c7'
+COMPOSE_NOTICE = '# Retired deployment. For daily use see deploy/compact/README.md.\n'
 
 
 def run(args, log):
@@ -285,7 +286,7 @@ def main():
         for name in list(infra['volumes']) + list(extra['volumes'])
     }
     (BASE / 'compose.yaml').write_text(
-        yaml.safe_dump(
+        COMPOSE_NOTICE + yaml.safe_dump(
             {'name': 'zhixuetang-final', 'services': services, 'volumes': volumes},
             sort_keys=False,
         ),
