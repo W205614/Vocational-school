@@ -5,6 +5,7 @@ ARG VCS_REF
 LABEL org.opencontainers.image.revision=$VCS_REF
 USER root
 RUN apk add --no-cache --upgrade 'brotli-libs>=1.2.1-r0' 'curl>=8.23.0-r0' 'libcurl>=8.23.0-r0' 'libexpat>=2.11.0-r0' \
+    'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
     'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
 RUN addgroup -g 10001 app && adduser -D -u 10001 -G app app \
     && mkdir -p /var/cache/nginx /var/run /etc/nginx/conf.d \
