@@ -30,16 +30,6 @@
 
 ## 快速部署
 
-### 已有环境启动
-
-已完成初始化和构建的环境，在仓库根目录运行：
-
-```powershell
-python deploy/compact/setup.py up
-```
-
-升级或启动失败时查阅[默认部署手册](deploy/compact/README.md)。保留本机配置、媒资和数据卷。首次部署按以下步骤执行。
-
 ### 全新环境准备
 
 默认方式为**本机源码构建 + Docker Compose 部署**。准备以下工具并加入 `PATH`：
@@ -50,7 +40,7 @@ python deploy/compact/setup.py up
 - HTTPS 入口另需 OpenSSL、覆盖 `localhost` 的证书和客户端信任配置，见[运行凭据与 HTTPS](docs/runtime-credential-security.md)。Linux 新环境还需从外部凭据管理系统注入稳定的 `ZXT_SECRET_KEY`。
 - 能下载 Maven/npm 依赖及 Docker 镜像的网络。Docker 内存预算建议预留 12 GB（按当前容器内存上限估算，并非实测最低配置）。
 
-以下命令以 **Windows PowerShell** 为例，后续均在仓库根目录执行：
+本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
 
 ```powershell
 git clone --branch v0.1.0-preview.7 https://github.com/W205614/Vocational-school.git
@@ -59,7 +49,7 @@ python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci
 ```
 
-### 初始化、构建并启动
+### 配置与初始化
 
 按顺序逐条执行；某一步报错时先处理错误，再继续：
 
@@ -69,7 +59,11 @@ python deploy/compact/setup.py prepare
 
 # 启动基础服务，初始化数据库、演示数据与登录账号
 python deploy/compact/setup.py init
+```
 
+### 构建并启动
+
+```powershell
 # 从源码构建后端、前端及应用镜像；首次执行需下载依赖
 python deploy/compact/setup.py build
 
@@ -90,7 +84,7 @@ python deploy/compact/rebuild_search.py
 
 源码调试使用同样的 JDK／Node 工具链；组合应用依赖完整配置、数据库、Redis、RabbitMQ 和搜索服务，不提供一条绕过初始化的 `java -jar` 命令。测试和热更新使用独立环境，入口见[贡献指南](CONTRIBUTING.md)及[隔离验收说明](deploy/acceptance/README.md)，避免写入已有日常库。
 
-## 首次登录与体验
+## 访问地址
 
 下表是未配置 TLS 的回环地址；配置后网页使用 `https://localhost` 和相同端口。新构建使用 Secure Cookie，完整登录刷新建议配置 HTTPS，WebKit 必须配置，见[HTTPS 操作](docs/runtime-credential-security.md#https)。
 
@@ -101,6 +95,8 @@ python deploy/compact/rebuild_search.py
 | API 网关         | [http://127.0.0.1:24310/api/v2/](http://127.0.0.1:24310/api/v2/) | 接口入口，非网页首页                                                                     |
 | 监控面板         | [http://127.0.0.1:24592/](http://127.0.0.1:24592/)               | Grafana 用户 `zhixuetang`，通过本机 `secret_store.environment(home)` 读取 `ACCEPTANCE_GRAFANA_PASSWORD`，见[凭据说明](docs/runtime-credential-security.md) |
 | 本机告警         | [http://127.0.0.1:24591/](http://127.0.0.1:24591/)               | Alertmanager，无外部通知                                                                 |
+
+## 首次登录与体验
 
 初始化后，在本机查看登录信息：
 
@@ -116,6 +112,22 @@ Get-Content deploy/compact/.local/accounts.json
 4. **管理员**可盘点历史课程资料和变更记录，批量准备草稿或已上架课程的试看片段，更正已发布作业，并在删除媒资前查看引用它的课程与小节。
 
 启动成功后，可以在学生门户搜索到演示课程并打开详情，在管理工作台用对应角色登录。页面打不开或搜索为空时，见[日常启停与排障](deploy/compact/README.md#日常启停与常见问题)。
+
+## 已有环境启动
+
+已完成初始化和构建的环境，在仓库根目录运行：
+
+```powershell
+python deploy/compact/setup.py up
+```
+
+升级或启动失败时查阅[默认部署手册](deploy/compact/README.md)。保留本机配置、媒资和数据卷。
+
+## 常见问题
+
+- **网页没有打开**　用 `docker compose ls` 查看项目状态，并在部署日志中检查失败的服务。
+- **课程搜索为空**　确认初始化成功，再执行上文的搜索索引创建与同步命令。
+- **登录后无法刷新会话**　按[HTTPS 配置说明](docs/runtime-credential-security.md#https)核对证书信任和浏览器地址。
 
 ## 源码导航
 
@@ -134,6 +146,8 @@ Get-Content deploy/compact/.local/accounts.json
 默认调用关系为双端网页 → API 网关 → 四组组合应用；MySQL 存储业务状态，Redis 提供缓存和任务协调，RabbitMQ 承载可靠消息，Elasticsearch 提供课程搜索。模块装配、Outbox／Inbox 与事务边界见[架构图和源码阅读路径](docs/project-structure.md#默认部署的调用关系)。
 
 ## 验证与已知边界
+
+preview.7 的[发布提交检查](https://github.com/W205614/Vocational-school/commit/896baa41102a5266fb83de03300855d4c5cc8702/checks)包含后端、前端、隔离浏览器业务流程及镜像安全检查。最终 JAR 与镜像的软件包版本见[本版说明](docs/releases/v0.1.0-preview.7.md)。
 
 preview.6 的隔离回归覆盖同一课程的两期班、教职员授权、报名与模拟退款、作业和班级考试。恢复演练核对了 226 张表和 385 个媒资文件，本机升级应用三项迁移并通过清理后的冷启动检查。版本结果见 [preview.6 版本说明](docs/releases/v0.1.0-preview.6.md)和[发布提交检查](https://github.com/W205614/Vocational-school/commit/2d362e841f84c3975c71448daf4bc2957c32c20c/checks)。
 
