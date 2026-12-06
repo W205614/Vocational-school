@@ -60,7 +60,8 @@ if (process.env.ZXT_MEDIA_RENEWAL_TEST === '1')
         }, 100);
         const stopped = new Promise<void>((done) => (recorder.onstop = () => done()));
         recorder.start();
-        await new Promise((done) => setTimeout(done, 18100));
+        // Allow a full 12-second ticket interval at 2x after the initial pause.
+        await new Promise((done) => setTimeout(done, 32100));
         recorder.stop();
         await stopped;
         clearInterval(frames);

@@ -145,6 +145,7 @@ class OperationsConfigurationTest(unittest.TestCase):
             '--storage.tsdb.retention.size=256MB',
             result['services']['prometheus']['command'],
         )
+        self.assertEqual('8m', result['services']['grafana']['healthcheck']['start_period'])
         self.assertEqual(result, observability(result, 1000))
 
     def test_incremental_upgrade_preserves_custom_settings_and_retains_originals(self):

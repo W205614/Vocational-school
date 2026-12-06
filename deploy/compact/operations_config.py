@@ -172,6 +172,8 @@ def observability(compose, offset=0):
                 ],
                 'interval': '15s',
                 'timeout': '4s',
+                # The daily stack once took nearly 11 minutes to initialize Grafana.
+                'start_period': '8m',
                 'retries': 20,
             },
         },

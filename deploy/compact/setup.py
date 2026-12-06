@@ -554,9 +554,10 @@ def prepare():
             'volumes': ['compact_rabbit:/var/lib/rabbitmq'],
             'mem_limit': '512m',
             'healthcheck': {
-                'test': ['CMD', 'rabbitmq-diagnostics', '-q', 'ping'],
+                # The diagnostics CLI can create the Erlang cookie during first boot.
+                'test': ['CMD', 'gosu', 'rabbitmq', 'rabbitmq-diagnostics', '-q', 'ping'],
                 'interval': '5s',
-                'timeout': '5s',
+                'timeout': '10s',
                 'retries': 30,
             },
         },

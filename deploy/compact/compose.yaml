@@ -71,11 +71,13 @@ services:
     healthcheck:
       test:
         - CMD
+        - gosu
+        - rabbitmq
         - rabbitmq-diagnostics
         - -q
         - ping
       interval: 5s
-      timeout: 5s
+      timeout: 10s
       retries: 30
     restart: unless-stopped
     logging:
@@ -456,6 +458,7 @@ services:
         - wget -q -O /dev/null http://127.0.0.1:3000/api/health
       interval: 15s
       timeout: 4s
+      start_period: 8m
       retries: 20
 volumes:
   compact_mysql: {}

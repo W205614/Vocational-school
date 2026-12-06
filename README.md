@@ -10,7 +10,7 @@
 
 项目按需维护，日常改动合入 `dev`。参与开发见[贡献指南](CONTRIBUTING.md)，安全问题报告见[安全政策](SECURITY.md)。
 
-最新源码预览为 [v0.1.0-preview.7](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.7)。本版更新后端内嵌的 Tomcat 和独立验收环境的 Grafana。改动和验收范围见 [preview.7 版本说明](docs/releases/v0.1.0-preview.7.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
+最新源码预览为 [v0.1.0-preview.8](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.8)。本版修复 RabbitMQ 首次启动的健康检查，增加 Grafana 的启动宽限期，并修正视频续签回归用例。改动和验收范围见 [preview.8 版本说明](docs/releases/v0.1.0-preview.8.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 多班级的开课配置、教师与助教职责、学员转班和结班规则见[班级教务](docs/classroom-teaching.md)。
 
@@ -43,7 +43,7 @@
 本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
 
 ```powershell
-git clone --branch v0.1.0-preview.7 https://github.com/W205614/Vocational-school.git
+git clone --branch v0.1.0-preview.8 https://github.com/W205614/Vocational-school.git
 cd Vocational-school
 python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci
@@ -146,6 +146,8 @@ python deploy/compact/setup.py up
 默认调用关系为双端网页 → API 网关 → 四组组合应用；MySQL 存储业务状态，Redis 提供缓存和任务协调，RabbitMQ 承载可靠消息，Elasticsearch 提供课程搜索。模块装配、Outbox／Inbox 与事务边界见[架构图和源码阅读路径](docs/project-structure.md#默认部署的调用关系)。
 
 ## 验证与已知边界
+
+preview.8 的定向复验覆盖 RabbitMQ 空卷启动、Grafana 慢启动和真实浏览器的视频续签。验证环境与结果见 [本版说明](docs/releases/v0.1.0-preview.8.md)。
 
 preview.7 的[发布提交检查](https://github.com/W205614/Vocational-school/commit/896baa41102a5266fb83de03300855d4c5cc8702/checks)包含后端、前端、隔离浏览器业务流程及镜像安全检查。最终 JAR 与镜像的软件包版本见[本版说明](docs/releases/v0.1.0-preview.7.md)。
 
