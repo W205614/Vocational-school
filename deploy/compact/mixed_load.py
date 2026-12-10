@@ -186,7 +186,7 @@ class Observer:
         )
 
 
-def worker(actor, end, warm=False):
+def worker(actor, end, warm=False, think_seconds=0.25):
     while time.monotonic() < end:
         started = time.monotonic()
         try:
@@ -202,7 +202,7 @@ def worker(actor, end, warm=False):
             )
         finally:
             actor.cycle += 1
-        time.sleep(0.25)
+        time.sleep(think_seconds)
 
 
 def main():
@@ -218,9 +218,17 @@ def main():
     parser.add_argument('--users', type=int, default=10)
     parser.add_argument('--seconds', type=int, default=30)
     parser.add_argument('--warm-seconds', type=int, default=300)
+    parser.add_argument('--smoke-think-seconds', type=float)
     parser.add_argument('--skip-reset', action='store_true')
     parser.add_argument('--batch-manifest', type=Path)
     args = parser.parse_args()
+    if args.smoke_think_seconds is not None and (
+        args.protocol != 'smoke'
+        or not math.isfinite(args.smoke_think_seconds)
+        or args.smoke_think_seconds < 0.25
+    ):
+        parser.error('Smoke think time must be finite and at least 0.25 seconds, and applies only to smoke')
+    think_seconds = args.smoke_think_seconds or 0.25
     if args.protocol != 'smoke' and (args.skip_reset or args.warm_seconds != 300):
         parser.error('Formal protocols require a reset and five-minute warm-up per run')
     if args.protocol != 'smoke' and args.batch_manifest is None:
@@ -251,7 +259,7 @@ def main():
         ).hexdigest(),
         'workload': {
             'seed': fixture['seed'],
-            'thinkSeconds': 0.25,
+            'thinkSeconds': think_seconds,
             'profiles': allocation(200),
             'observerConnections': OBSERVER_CONNECTIONS,
         },
@@ -330,7 +338,7 @@ def main():
                         flush=True,
                     )
                     end = time.monotonic() + args.warm_seconds
-                    list(pool.map(lambda actor: worker(actor, end, True), actors))
+                    list(pool.map(lambda actor: worker(actor, end, True, think_seconds), actors))
                     if any(
                         value
                         for name, value in warm.counts.items()
@@ -354,7 +362,7 @@ def main():
                     measure_started = time.monotonic()
                     sample_started = utcnow()
                     end = measure_started + seconds
-                    futures = [pool.submit(worker, actor, end) for actor in actors]
+                    futures = [pool.submit(worker, actor, end, think_seconds=think_seconds) for actor in actors]
                     for future in futures:
                         future.result()
                     measured = time.monotonic()
