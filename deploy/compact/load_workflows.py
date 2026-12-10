@@ -133,6 +133,61 @@ class Actor:
     def completed(self, kind, started):
         self.stats.add('async/' + kind, time.monotonic() - started, 'ok')
 
+    def start_exam(self, cycle):
+        f = self.fixture
+        paper = str(int(f['paperStart']) + cycle)
+        started, attempt = self.command(
+            'exam-start', 'exam', '/exam-papers/' + paper + '/attempts'
+        )
+        attempt_id = str(attempt['id'])
+        self.completed('exam-start', started)
+        return attempt_id
+
+    def submit_exam(self, attempt_id):
+        f = self.fixture
+        started, _ = self.command(
+            'exam-submit',
+            'exam',
+            '/exam-attempts/' + attempt_id + '/submit',
+            {
+                'answers': {
+                    f['objective']: '1,2',
+                    f['subjective']: 'reliable transactions',
+                },
+                'version': 0,
+            },
+        )
+        self.completed('exam-submit', started)
+
+    def grade_exam(self, attempt_id):
+        f = self.fixture
+        started, _ = self.command(
+            'exam-grade',
+            'exam',
+            '/teacher/exam-attempts/' + attempt_id + '/grades',
+            {
+                'questionId': f['subjective'],
+                'score': 10,
+                'version': 0,
+                'feedback': 'synthetic load',
+            },
+            role='teacher',
+        )
+        value = self.request(
+            'GET', '/exam-attempts/' + attempt_id, query='exam-attempt'
+        )
+        if value['status'] != 'FINISHED' or not value['passed']:
+            raise WorkloadFailure('exam-invariant')
+        self.until(
+            lambda: self.observe(
+                'SELECT COUNT(*) FROM tj_exam.reliability_outbox o JOIN tj_learning.reliability_inbox i ON i.event_id COLLATE utf8mb4_bin=o.event_id COLLATE utf8mb4_bin WHERE o.business_key=%s',
+                ('exam:' + attempt_id + ':passed',),
+            ),
+            bool,
+            started + 30,
+        )
+        self.completed('exam-grade', started)
+
     def step(self, warm=False):
         f = self.fixture
         cycle = self.cycle
@@ -197,51 +252,9 @@ class Actor:
         elif self.profile == 'exam':
             if cycle >= f['cyclesPerActor']:
                 raise WorkloadFailure('fixture-exhausted')
-            paper = str(int(f['paperStart']) + cycle)
-            started, attempt = self.command(
-                'exam-start', 'exam', '/exam-papers/' + paper + '/attempts'
-            )
-            attempt_id = str(attempt['id'])
-            self.completed('exam-start', started)
-            started, _ = self.command(
-                'exam-submit',
-                'exam',
-                '/exam-attempts/' + attempt_id + '/submit',
-                {
-                    'answers': {
-                        f['objective']: '1,2',
-                        f['subjective']: 'reliable transactions',
-                    },
-                    'version': 0,
-                },
-            )
-            self.completed('exam-submit', started)
-            started, _ = self.command(
-                'exam-grade',
-                'exam',
-                '/teacher/exam-attempts/' + attempt_id + '/grades',
-                {
-                    'questionId': f['subjective'],
-                    'score': 10,
-                    'version': 0,
-                    'feedback': 'synthetic load',
-                },
-                role='teacher',
-            )
-            value = self.request(
-                'GET', '/exam-attempts/' + attempt_id, query='exam-attempt'
-            )
-            if value['status'] != 'FINISHED' or not value['passed']:
-                raise WorkloadFailure('exam-invariant')
-            self.until(
-                lambda: self.observe(
-                    'SELECT COUNT(*) FROM tj_exam.reliability_outbox o JOIN tj_learning.reliability_inbox i ON i.event_id COLLATE utf8mb4_bin=o.event_id COLLATE utf8mb4_bin WHERE o.business_key=%s',
-                    ('exam:' + attempt_id + ':passed',),
-                ),
-                bool,
-                started + 30,
-            )
-            self.completed('exam-grade', started)
+            attempt_id = self.start_exam(cycle)
+            self.submit_exam(attempt_id)
+            self.grade_exam(attempt_id)
         elif self.profile == 'coupon':
             if cycle >= f['cyclesPerActor']:
                 raise WorkloadFailure('fixture-exhausted')

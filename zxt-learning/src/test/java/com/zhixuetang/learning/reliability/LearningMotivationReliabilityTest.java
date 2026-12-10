@@ -1,5 +1,7 @@
 package com.zhixuetang.learning.reliability;
 
+import com.zhixuetang.learning.config.LearningSeasonMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.zhixuetang.api.client.exam.ExamClient;
 import com.zhixuetang.api.client.user.UserClient;
@@ -78,7 +80,8 @@ class LearningMotivationReliabilityTest {
                         examClient,
                         new OutboxStore(jdbc, JsonMapper.builder().findAndAddModules().build()),
                         userClient,
-                        manager);
+                        manager,
+                        new LearningSeasonMetrics(jdbc, clock, new SimpleMeterRegistry()));
         UserContext.setUser(user);
     }
 
@@ -106,14 +109,16 @@ class LearningMotivationReliabilityTest {
         legacy.setSeason(jdbc.queryForObject("SELECT id FROM points_board_season WHERE name=?",
                 Long.class, "readonly-" + user));
         var writer = new LearningSeasonService(jdbc, readClock, examClient,
-                new OutboxStore(jdbc, JsonMapper.builder().findAndAddModules().build()), userClient, manager);
+                new OutboxStore(jdbc, JsonMapper.builder().findAndAddModules().build()), userClient, manager,
+                new LearningSeasonMetrics(jdbc, readClock, new SimpleMeterRegistry()));
         var connection = jdbc.getDataSource().getConnection();
         try {
             connection.setReadOnly(true);
             var readJdbc = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
             var reader = new LearningSeasonService(readJdbc, readClock, examClient,
                     new OutboxStore(readJdbc, JsonMapper.builder().findAndAddModules().build()),
-                    userClient, new DataSourceTransactionManager(readJdbc.getDataSource()));
+                    userClient, new DataSourceTransactionManager(readJdbc.getDataSource()),
+                    new LearningSeasonMetrics(readJdbc, readClock, new SimpleMeterRegistry()));
             var boards = new PointsBoardServiceImpl(readJdbc, userClient, reader);
             boards.setClock(readClock);
             var query = new com.zhixuetang.learning.domain.query.PointsBoardQuery();
@@ -663,7 +668,8 @@ class LearningMotivationReliabilityTest {
                 exams,
                 new OutboxStore(jdbc, JsonMapper.builder().findAndAddModules().build()),
                 names,
-                manager);
+                manager,
+                new LearningSeasonMetrics(jdbc, fixed, new SimpleMeterRegistry()));
     }
 
     private YearMonth unusedLeapRecoveryPeriod() {

@@ -8,6 +8,7 @@ import com.zhixuetang.common.autoconfigure.reliability.OutboxStore;
 import com.zhixuetang.common.domain.query.PageQuery;
 import com.zhixuetang.common.exceptions.BadRequestException;
 import com.zhixuetang.common.utils.UserContext;
+import com.zhixuetang.learning.config.LearningSeasonMetrics;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -30,6 +31,7 @@ public class LearningSeasonService implements org.springframework.boot.Applicati
     private final ExamClient exams;
     private final OutboxStore outbox;
     private final UserClient users;
+    private final LearningSeasonMetrics seasonMetrics;
     private final TransactionTemplate tx;
     private final TransactionTemplate withoutTransaction;
 
@@ -39,12 +41,14 @@ public class LearningSeasonService implements org.springframework.boot.Applicati
             ExamClient exams,
             OutboxStore outbox,
             UserClient users,
-            PlatformTransactionManager manager) {
+            PlatformTransactionManager manager,
+            LearningSeasonMetrics seasonMetrics) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.exams = exams;
         this.outbox = outbox;
         this.users = users;
+        this.seasonMetrics = seasonMetrics;
         this.tx = new TransactionTemplate(manager);
         this.tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         this.withoutTransaction = new TransactionTemplate(manager);
@@ -232,6 +236,10 @@ public class LearningSeasonService implements org.springframework.boot.Applicati
 
     @Scheduled(fixedDelayString = "${zxt.learning.season-interval-ms:60000}")
     public void maintain() {
+        seasonMetrics.observeMaintenance(this::maintainSeasons);
+    }
+
+    private void maintainSeasons() {
         // Empty months have no projection row to discover after a long outage.
         // Start at the immutable rollout boundary; never invent older seasons.
         YearMonth current = YearMonth.now(clock), through = current.plusMonths(1);

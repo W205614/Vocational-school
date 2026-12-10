@@ -1,6 +1,7 @@
 import os, sys, subprocess, shutil, json, re
 from setup import ROOT, LOCAL, OFFSET, SOURCE, configure_acceptance, ACC
 from web_transport import web_origin
+from student_catalog import check_runtime
 
 engine = os.environ.get('ZXT_BROWSER_ENGINE', 'chromium')
 if engine not in ('chromium', 'firefox', 'webkit'):
@@ -19,6 +20,7 @@ if (
         str(SOURCE / 'motivation_fixture.py'), run_name='__main__'
     )
 subprocess.run([sys.executable, str(SOURCE / 'rebuild_search.py')], check=True)
+check_runtime()
 os.environ.update(
     ACCEPTANCE_CONTAINER_UI='1',
     ZXT_UI_RUNTIME_HOME=str(LOCAL),

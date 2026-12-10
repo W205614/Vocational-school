@@ -234,8 +234,20 @@ test('course publication gates trial generation and preserves draft, clip, and h
     await expect(admin).toHaveURL(/\/courses$/);
     expect((await admin.request.get(draftClip, { headers: { Range: 'bytes=0-15' } })).status()).toBe(403);
 
+    await expect.poll(async () => {
+      const response = await page.request.get('/api/v2/public/courses', {
+        params: { keyword: courseName },
+      });
+      expect(response.ok()).toBeTruthy();
+      return (await response.json()).data.list.some((entry: { id: string }) => entry.id === course.id);
+    }, { timeout: 30_000 }).toBeTruthy();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/courses/' + course.id);
+    await page.goto('/');
+    const search = page.getByRole('textbox', { name: '搜索课程', exact: true });
+    await search.fill(courseName);
+    await search.press('Enter');
+    await page.getByRole('link', { name: courseName, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp('/courses/' + course.id + '$'));
     await expect(page.getByText(outcome, { exact: true })).toBeVisible();
     await expect(page.getByText(privateHandout, { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '登录后试看 · 试点视频', exact: true }).click();

@@ -37,6 +37,25 @@ groups:
         for: 5m
         labels: { severity: warning }
         annotations: { summary: 'A past learning season remains blocked' }
+      - alert: SeasonSettlementNoProgress
+        expr: >-
+          zxt_seasons_settlement_oldest_due_seconds > 180
+          and zxt_seasons_metrics_last_success_timestamp_seconds > time() - 45
+        labels: { severity: warning }
+        annotations: { summary: 'A season has been due for more than three maintenance intervals' }
+      - alert: SeasonMaintenanceStalled
+        expr: >-
+          (zxt_seasons_maintenance_last_completed_timestamp_seconds > 0
+          and zxt_seasons_maintenance_last_completed_timestamp_seconds < time() - 180)
+          or (zxt_seasons_maintenance_last_completed_timestamp_seconds == 0
+          and process_start_time_seconds < time() - 180)
+        labels: { severity: warning }
+        annotations: { summary: 'Season maintenance has not completed in three minutes' }
+      - alert: SeasonMetricsStale
+        expr: zxt_seasons_settlement_state == 4
+        for: 45s
+        labels: { severity: warning }
+        annotations: { summary: 'Season settlement data has not refreshed' }
       - alert: BackupFailed
         expr: zxt_backup_last_failure_timestamp_seconds > zxt_backup_last_success_timestamp_seconds
         for: 1m

@@ -1,0 +1,46 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+tests:
+  - name: season monitors alert and clear independently
+    interval: 15s
+    input_series:
+      - series: 'zxt_seasons_settlement_oldest_due_seconds{job="learning"}'
+        values: '0x12 181 196 0x5'
+      - series: 'zxt_seasons_metrics_last_success_timestamp_seconds{job="learning"}'
+        values: '15+15x14 225x5'
+      - series: 'zxt_seasons_maintenance_last_completed_timestamp_seconds{job="learning"}'
+        values: '1x14 225x6'
+      - series: 'zxt_seasons_settlement_state{job="learning"}'
+        values: '0x14 4x3 0x2'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SeasonSettlementNoProgress
+        exp_alerts: []
+      - eval_time: 3m15s
+        alertname: SeasonSettlementNoProgress
+        exp_alerts:
+          - exp_labels: { job: learning, severity: warning }
+            exp_annotations:
+              summary: A season has been due for more than three maintenance intervals
+      - eval_time: 3m45s
+        alertname: SeasonSettlementNoProgress
+        exp_alerts: []
+      - eval_time: 3m15s
+        alertname: SeasonMaintenanceStalled
+        exp_alerts:
+          - exp_labels: { job: learning, severity: warning }
+            exp_annotations:
+              summary: Season maintenance has not completed in three minutes
+      - eval_time: 3m45s
+        alertname: SeasonMaintenanceStalled
+        exp_alerts: []
+      - eval_time: 4m30s
+        alertname: SeasonMetricsStale
+        exp_alerts:
+          - exp_labels: { job: learning, severity: warning }
+            exp_annotations:
+              summary: Season settlement data has not refreshed
+      - eval_time: 4m45s
+        alertname: SeasonMetricsStale
+        exp_alerts: []

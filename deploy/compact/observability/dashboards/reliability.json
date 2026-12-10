@@ -62,6 +62,41 @@
           "legendFormat": "{{job}}"
         }
       ]
+    },
+    {
+      "id": 7,
+      "title": "Season settlement status",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 21, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "compact-prometheus" },
+      "targets": [{ "expr": "zxt_seasons_settlement_state", "instant": true, "legendFormat": "{{job}}" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{
+            "type": "value",
+            "options": {
+              "0": { "text": "No season due" },
+              "1": { "text": "Running" },
+              "2": { "text": "Blocked" },
+              "3": { "text": "Pending" },
+              "4": { "text": "Data stale" }
+            }
+          }]
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Season settlement age",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 21, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "compact-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [
+        { "expr": "time() - (zxt_seasons_maintenance_last_completed_timestamp_seconds > 0)", "legendFormat": "Since last scan" },
+        { "expr": "time() - (zxt_seasons_settlement_last_success_timestamp_seconds > 0)", "legendFormat": "Since last settlement" },
+        { "expr": "zxt_seasons_settlement_oldest_due_seconds", "legendFormat": "Oldest due" }
+      ]
     }
   ]
 }
