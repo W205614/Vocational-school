@@ -95,7 +95,7 @@ def main():
     output = LOCAL / 'performance' / ('exam-arrival-' + str(time.time_ns()))
     output.mkdir(parents=True, exist_ok=False)
     report = {
-        'status': 'FAILED',
+        'status': 'RUNNING',
         'startedAt': utcnow(),
         'ratePerSecond': args.rate,
         'durationSeconds': args.seconds,
@@ -138,49 +138,58 @@ def main():
         report['submissions'] = observations
         report.update(summarize(observations))
         report['phase'] = 'drainSubmissions'
+        (output / 'result.json').write_text(json.dumps(report, indent=2), encoding='utf8')
         started = time.monotonic()
         report['submissionsDrained'] = observer.drain()
         report['submissionDrainSeconds'] = round(time.monotonic() - started, 3)
 
         report['phase'] = 'verifyAndGrade'
-        report['persisted'] = 0
+        def verify_lane(lane):
+            actor = actors[lane]
+            verified = 0
+            for row in observations[lane::lanes]:
+                if row['outcome'] != 'ok':
+                    continue
+                index = row['slot']
+                attempt = attempts[index]
+                persisted = observer.scalar(
+                    """SELECT COUNT(*) FROM tj_exam.exam_attempt a
+                       JOIN tj_exam.exam_answer objective ON a.id=objective.attempt_id
+                       JOIN tj_exam.exam_answer subjective ON a.id=subjective.attempt_id
+                       WHERE a.id=%s AND a.status='WAIT_GRADING' AND a.submitted_at IS NOT NULL
+                       AND objective.question_id=%s AND objective.score=10
+                       AND subjective.question_id=%s AND subjective.response='reliable transactions'""",
+                    (attempt, fixture['objective'], fixture['subjective']),
+                )
+                if persisted != 1:
+                    raise WorkloadFailure('submission-persistence')
+                if 'teacher' not in actor.clients:
+                    actor.login('teacher')
+                actor.grade_exam(attempt)
+                receipts = observer.scalar(
+                    """SELECT COUNT(*) FROM tj_exam.reliability_outbox o
+                       JOIN tj_learning.reliability_inbox i ON i.event_id COLLATE utf8mb4_bin=o.event_id COLLATE utf8mb4_bin
+                       WHERE o.business_key=%s AND i.consumer_name='learning.exam'""",
+                    ('exam:' + attempt + ':passed',),
+                )
+                if receipts != 1:
+                    raise WorkloadFailure('exam-receipt-count')
+                verified += 1
+            return verified
+
+        # Grading starts after the measured arrivals. One worker owns each lane's sessions.
         report['graded'] = 0
-        for row in observations:
-            if row['outcome'] != 'ok':
-                continue
-            index = row['slot']
-            attempt = attempts[index]
-            persisted = observer.scalar(
-                """SELECT COUNT(*) FROM tj_exam.exam_attempt a
-                   JOIN tj_exam.exam_answer objective ON a.id=objective.attempt_id
-                   JOIN tj_exam.exam_answer subjective ON a.id=subjective.attempt_id
-                   WHERE a.id=%s AND a.status='WAIT_GRADING' AND a.submitted_at IS NOT NULL
-                   AND objective.question_id=%s AND objective.score=10
-                   AND subjective.question_id=%s AND subjective.response='reliable transactions'""",
-                (attempt, fixture['objective'], fixture['subjective']),
-            )
-            if persisted != 1:
-                raise WorkloadFailure('submission-persistence')
-            report['persisted'] += 1
-            actor = actors[index % lanes]
-            if 'teacher' not in actor.clients:
-                actor.login('teacher')
-            actor.grade_exam(attempt)
-            receipts = observer.scalar(
-                """SELECT COUNT(*) FROM tj_exam.reliability_outbox o
-                   JOIN tj_learning.reliability_inbox i ON i.event_id COLLATE utf8mb4_bin=o.event_id COLLATE utf8mb4_bin
-                   WHERE o.business_key=%s AND i.consumer_name='learning.exam'""",
-                ('exam:' + attempt + ':passed',),
-            )
-            if receipts != 1:
-                raise WorkloadFailure('exam-receipt-count')
-            report['graded'] += 1
+        with ThreadPoolExecutor(max_workers=min(lanes, 8)) as pool:
+            for verified in pool.map(verify_lane, range(lanes)):
+                report['graded'] += verified
+        report['persisted'] = report['graded']
 
         report['phase'] = 'drainGrading'
         started = time.monotonic()
         report['gradingDrained'] = observer.drain()
         report['gradingDrainSeconds'] = round(time.monotonic() - started, 3)
         report['phase'] = 'validate'
+        report['status'] = 'FAILED'
         if (
             report['started'] == report['completed'] == report['persisted'] == report['graded'] == count
             and report['missed'] == 0
@@ -190,7 +199,8 @@ def main():
             and observer.invariants()
         ):
             report['status'] = 'PASSED'
-    except (RuntimeError, WorkloadFailure) as error:
+    except BaseException as error:
+        report['status'] = 'FAILED'
         report['failureType'] = getattr(error, 'kind', type(error).__name__)
         raise
     finally:
