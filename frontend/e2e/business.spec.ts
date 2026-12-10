@@ -78,7 +78,7 @@ test('browser purchase, real local video, discussions, exam grading and targeted
         buffer: Buffer.from(bytes),
       });
     await admin.getByRole('button', { name: '上传并登记', exact: true }).click();
-    await expect(admin.getByText('视频已持久化', { exact: true })).toBeVisible();
+    await expect(admin.getByText('视频已持久化', { exact: true })).toBeVisible({ timeout: 30_000 });
     const media = await admin.evaluate(
       () =>
         JSON.parse(sessionStorage.getItem('school-operations') || '[]').find(

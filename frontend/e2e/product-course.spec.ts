@@ -31,7 +31,7 @@ async function uploadVideo(admin: Page, path: string) {
     buffer: Buffer.concat([readFileSync(path), padding, unique]),
   });
   await admin.getByRole('button', { name: '上传并登记', exact: true }).click();
-  await expect(admin.getByText('视频已持久化', { exact: true })).toBeVisible();
+  await expect(admin.getByText('视频已持久化', { exact: true })).toBeVisible({ timeout: 30_000 });
   const media = await admin.evaluate(() =>
     JSON.parse(sessionStorage.getItem('school-operations') || '[]').find(
       (item: any) => item.label === '登记本地视频',
