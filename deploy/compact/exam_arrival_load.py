@@ -82,6 +82,9 @@ def main():
     from web_transport import web_origin
 
     benchmark_snapshot.guard()
+    origin = web_origin(LOCAL, 24500 + OFFSET)
+    if not origin.startswith('https://'):
+        parser.error('Exam arrival benchmarks need HTTPS for Secure session renewal; see OPTIMIZATION.md')
     fixture_path = LOCAL / 'load-fixture.json'
     fixture = json.loads(fixture_path.read_text(encoding='utf8'))
     accounts = json.loads((LOCAL / 'load-accounts.json').read_text(encoding='utf8'))
@@ -110,7 +113,6 @@ def main():
         report['manifest'] = manifest(LOCAL, COMPOSE, ROOT, args.snapshot)
         observer = Observer(secrets_config()[0]['ACCEPTANCE_DB_PASSWORD'])
         stats = Stats()
-        origin = web_origin(LOCAL, 24500 + OFFSET)
         for index in range(lanes):
             actors.append(Actor(index, 'exam', accounts[index], fixture, origin, stats, observer.scalar))
 

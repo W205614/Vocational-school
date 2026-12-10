@@ -29,7 +29,7 @@
 
 ## 固定到达率交卷
 
-在 `zhixuetang-opt-*` 隔离部署中准备现有混合业务夹具并用 `benchmark_snapshot.py capture` 保存基线。依次运行 `python deploy/compact/exam_arrival_load.py --snapshot <基线> --rate 1 --seconds 60` 和 `--rate 2 --seconds 300`。每次恢复同一快照并预先开卷。工作线程忙时登记错过的时隙，后续仍按原发起时刻运行。结果记录每个时隙、P95、答卷落库和后续评分及消费记录，并核对积压。两档通过条件均为全部按计划完成、P95 不超过 3 秒、业务事实一致、提交和评分积压各在 120 秒内清空。报告保存在部署的 `.local/performance/`。该场景测量合成环境的交卷链路。
+在 `zhixuetang-opt-*` 隔离部署中用 `enable_tls.py` 配置 HTTPS，并通过 `REQUESTS_CA_BUNDLE` 指向受信任的测试 CA。压测客户端需要 HTTPS 才能在长测中随请求发送 `Secure` 会话 Cookie。准备现有混合业务夹具并用 `benchmark_snapshot.py capture` 保存基线。依次运行 `python deploy/compact/exam_arrival_load.py --snapshot <基线> --rate 1 --seconds 60` 和 `python deploy/compact/exam_arrival_load.py --snapshot <基线> --rate 2 --seconds 300`。每次恢复同一快照并预先开卷。工作线程忙时登记错过的时隙，后续仍按原发起时刻运行。结果记录每个时隙、P95、答卷落库和后续评分及消费记录，并核对积压。两档通过条件均为全部按计划完成、P95 不超过 3 秒、业务事实一致、提交和评分积压各在 120 秒内清空。报告保存在部署的 `.local/performance/`。该场景测量合成环境的交卷链路。
 
 ## 当前证据管理
 
