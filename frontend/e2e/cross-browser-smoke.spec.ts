@@ -7,11 +7,9 @@ test('cross-browser core: sessions, enrollment and persistent workspaces', async
 }, info) => {
   test.setTimeout(120000);
   const student = info.project.name === 'student';
-  await login(
-    page,
-    student ? 'student' : 'admin',
-    student ? '/courses/' + fixture.course : '/courses',
-  );
+  const destination = student ? '/courses/' + fixture.course : '/courses';
+  await login(page, student ? 'student' : 'admin', destination);
+  await expect(page).toHaveURL((url) => url.pathname === destination);
 
   // Damage only the access signature. A real backend rejection must recover
   // with the HttpOnly refresh cookie; no API responses are intercepted here.
