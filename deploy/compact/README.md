@@ -4,7 +4,7 @@
 
 功能与架构概览见 [项目 README](../../README.md)；当前部署、真实课程专项和商业化代码的证据范围集中在 [交付索引](reports/README.md)。
 
-preview.7 按源码发布。按[首次部署](../../README.md#全新环境准备)从固定版本构建七个本地应用及网页镜像。已有部署先核对实际运行绑定和备份，再按[升级说明](../../docs/stability-operations.md#升级已有部署)操作。
+当前预览版按源码发布。按[首次部署](../../README.md#全新环境准备)从固定版本构建七个本地应用及网页镜像。已有部署先核对实际运行绑定和备份，再按[升级说明](../../docs/stability-operations.md#升级已有部署)操作。
 
 本机真实教学视频的清单、三文件隔离演练、可重入全量导入及导入窗口关闭方法见[受控本地课程视频导入](LOCAL_COURSE_IMPORT.md)。视频字节与私有清单保存在 `.local`，不提交 Git；全新初始化不会自动获得本机素材。服务端使用 `ffprobe` 读取真实时长，`support` 构建时安装 FFmpeg 包，首次构建需要访问发行版软件仓库。脱离容器运行媒资模块时，需安装 `ffprobe` 并配置 PATH 或 `zxt.local-storage.ffprobe-command`。
 
