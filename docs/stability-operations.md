@@ -55,7 +55,11 @@ python deploy/compact/upgrade_existing.py deploy --candidate <本项目.local/ca
 
 2026-11-28，本机 `tianji-compact` 升级到 [preview.6](releases/v0.1.0-preview.6.md)。升级前的一次性停写备份和镜像归档通过了独立恢复演练，升级验收后已移入 Windows 回收站。截至该次验收，自动备份任务为 `Disabled`，项目目录内无受管恢复集。
 
-2026-12-02 核对 [preview.7](releases/v0.1.0-preview.7.md) 的本机升级时，已保留切换前的手动停写备份和对应镜像归档，自动计划仍为 `Disabled`。
+2026-12-02 核对 [preview.7](releases/v0.1.0-preview.7.md) 的本机升级时，切换前的手动停写备份及配套离线镜像归档仍在项目目录内。同日收尾时，两项恢复材料经确认移入 E 盘回收站。2026-12-03 核对，本机 `tianji-compact` 部署目录内已无完整停写备份和配套镜像归档，自动计划任务仍为 `Disabled`。
+
+2026-12-11，本机升级到 [preview.9](releases/v0.1.0-preview.9.md) 前，重新完成了停写备份及配套离线镜像归档的校验。自动计划任务保持停用。
+
+每次升级本机 `tianji-compact` 前，须在维护窗口为当前切换创建完整停写备份，并校验数据包及配套离线镜像归档。升级应用时，将这次的备份目录传给 `upgrade_existing.py deploy --backup`。手动备份允许自动计划任务继续停用。
 
 计划任务启停以任务计划程序为准。在部署目录中，最近一次备份记录可从 `.local/ops-status/backup.json` 查询，使用前核对 `.local/backup/` 下的完整数据包，以及 `.local/current-runtime-backup/` 下对应的镜像归档和 `recovery.json`。状态记录可能早于材料退役，恢复前须校验实际文件。
 

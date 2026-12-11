@@ -153,7 +153,7 @@ preview.8 的定向复验覆盖 RabbitMQ 空卷启动、Grafana 慢启动和真�
 
 preview.7 的[发布提交检查](https://github.com/W205614/Vocational-school/commit/896baa41102a5266fb83de03300855d4c5cc8702/checks)包含后端、前端、隔离浏览器业务流程及镜像安全检查。最终 JAR 与镜像的软件包版本见[本版说明](docs/releases/v0.1.0-preview.7.md)。
 
-preview.6 的隔离回归覆盖同一课程的两期班、教职员授权、报名与模拟退款、作业和班级考试。恢复演练核对了 226 张表和 385 个媒资文件，本机升级应用三项迁移并通过清理后的冷启动检查。版本结果见 [preview.6 版本说明](docs/releases/v0.1.0-preview.6.md)和[发布提交检查](https://github.com/W205614/Vocational-school/commit/2d362e841f84c3975c71448daf4bc2957c32c20c/checks)。
+preview.6 的隔离回归覆盖同一课程的两期班、教职员授权、报名与模拟退款、作业和班级考试。恢复演练核对了 226 张表和 385 个媒资文件，本机升级应用三项迁移并通过清理后的冷启动检查。测试及镜像来源见 [preview.6 版本说明](docs/releases/v0.1.0-preview.6.md)和[验收提交检查](https://github.com/W205614/Vocational-school/commit/2d362e841f84c3975c71448daf4bc2957c32c20c/checks)。
 
 2026-11-22 的隔离验收使用合成账号、模拟支付和本地视频，覆盖购买与权益、学习与答疑、考试阅卷、退款，以及课程资料补录、批量试看、作业更正和并发编辑。各轮测试条件、结果和候选提交见[多角色体验](docs/product-experience-acceptance.md)、[四项后续需求](docs/product-experience-followup-acceptance.md)和[七项产品改进](docs/product-improvements-acceptance.md)。
 
