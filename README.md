@@ -10,7 +10,7 @@
 
 项目按需维护，日常改动合入 `dev`。参与开发见[贡献指南](CONTRIBUTING.md)，安全问题报告见[安全政策](SECURITY.md)。
 
-最新源码预览为 [v0.1.0-preview.9](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.9)。本版补齐分阶段恢复验收、学生端课程探测、赛季结算监控和固定到达率交卷评测。改动和验收范围见 [preview.9 版本说明](docs/releases/v0.1.0-preview.9.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
+最新源码预览为 [v0.1.0-preview.10](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.10)。本版提供可本机构建的 MySQL 和 Elasticsearch 安全补丁镜像。修复范围和剩余发现见 [preview.10 版本说明](docs/releases/v0.1.0-preview.10.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 多班级的开课配置、教师与助教职责、学员转班和结班规则见[班级教务](docs/classroom-teaching.md)。
 
@@ -34,7 +34,7 @@
 
 默认方式为**本机源码构建 + Docker Compose 部署**。准备以下工具并加入 `PATH`：
 
-- Git、JDK 21（含 `javac` 和 `keytool`）、Maven。
+- Git、JDK 21（含 `javac` 和 `keytool`）、Maven、支持自动工具链选择的 Go（用于锁定 `go1.27.5` 重编 `gosu`）。
 - Node.js 22.x（最低 22.12.0）和 npm、Python 3.12+。
 - Docker Engine 与 Compose v2；Windows 可使用 Docker Desktop 的 Linux 容器模式。
 - HTTPS 入口另需 OpenSSL、覆盖 `localhost` 的证书和客户端信任配置，见[运行凭据与 HTTPS](docs/runtime-credential-security.md)。Linux 新环境还需从外部凭据管理系统注入稳定的 `ZXT_SECRET_KEY`。
@@ -43,7 +43,7 @@
 本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
 
 ```powershell
-git clone --branch v0.1.0-preview.9 https://github.com/W205614/Vocational-school.git
+git clone --branch v0.1.0-preview.10 https://github.com/W205614/Vocational-school.git
 cd Vocational-school
 python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci
@@ -54,8 +54,9 @@ npm --prefix frontend ci
 按顺序逐条执行；某一步报错时先处理错误，再继续：
 
 ```powershell
-# 生成本地配置、签名密钥与中间件密码
-python deploy/compact/setup.py prepare
+# 校验并构建两套基础设施补丁镜像，生成绑定实际镜像 ID 的本地配置
+python deploy/compact/security_images.py
+python deploy/compact/setup.py prepare --security-images
 
 # 启动基础服务，初始化数据库、演示数据与登录账号
 python deploy/compact/setup.py init
@@ -147,7 +148,7 @@ python deploy/compact/setup.py up
 
 ## 验证与已知边界
 
-preview.9 的隔离验收覆盖同版恢复、升级恢复、学生端课程探测、赛季结算和 HTTPS 交卷评测。结果和范围见 [本版说明](docs/releases/v0.1.0-preview.9.md)。
+[preview.9](docs/releases/v0.1.0-preview.9.md) 的隔离验收覆盖恢复、学生端课程探测、赛季结算和 HTTPS 交卷评测。[preview.10](docs/releases/v0.1.0-preview.10.md) 记录两套基础设施补丁的构建、验收和剩余发现。
 
 preview.8 的定向复验覆盖 RabbitMQ 空卷启动、Grafana 慢启动和真实浏览器的视频续签。验证环境与结果见 [本版说明](docs/releases/v0.1.0-preview.8.md)。
 

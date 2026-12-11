@@ -50,18 +50,21 @@ if (-not (Test-Path deploy/compact/.local/compose.runtime.yaml)) {
 
 确认私有副本存在后再更新源码，保留 `.env`、`.local` 和卷。新版本直接采用该私有文件；不要把更新后的公共模板复制覆盖它。`setup.py migrate-runtime` 用于公共文件仍是旧生效配置时的解析等价核对，不适用于已将公共文件恢复为模板后的再次迁移。升级、搜索切换和备份只更新私有运行文件；旧备份包中的配置仍命名 `compose.yaml`，恢复时写入新的私有运行位置。过时批次的专用探针已移出工作目录；恢复验收使用下文当前工具。
 
-需要 Java 21、Maven、Node.js 22.x（最低 22.12.0）和 npm、Python 3.12+、Docker Compose 和可用镜像源。Windows PowerShell 中请确认这些命令已加入 PATH。
+需要 Java 21、Maven、Node.js 22.x（最低 22.12.0）和 npm、Python 3.12+、Docker Compose 和可用镜像源。构建基础设施补丁还需要 Git 和支持自动工具链选择的 Go。Windows PowerShell 中请确认这些命令已加入 PATH。
 
 ```powershell
 python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci
-python deploy/compact/setup.py prepare
+python deploy/compact/security_images.py
+python deploy/compact/setup.py prepare --security-images
 python deploy/compact/setup.py init
 python deploy/compact/setup.py build
 python deploy/compact/setup.py up
 python deploy/compact/prepare_search.py
 python deploy/compact/rebuild_search.py
 ```
+
+补丁构建适用于 Linux amd64 容器。锁文件固定上游镜像摘要、`gosu` 源码和 Go 版本以及 RPM、Python wheel 的 SHA-256。`prepare --security-images` 读取本机验收构建的镜像 ID。普通 `prepare` 仍可用于已有的基线测试流程；使用补丁版时请保留 `--security-images` 参数。补丁范围和已有环境的切换要求见 [preview.10 版本说明](../../docs/releases/v0.1.0-preview.10.md)。
 
 初始化只使用版本库中的结构、权限目录和合成演示数据，不读取本机历史 JAR 或旧用户订单。遇到已有业务库但没有本初始化器日志时直接拒绝覆盖。`.env`、签名密钥、账号、配置、对象和报告保存在被忽略的 `.local` 中；演示登录账号查看 `.local/accounts.json`，不要提交该文件。每个运行账号只有所属库的 DML 权限，DDL 由迁移入口执行。
 

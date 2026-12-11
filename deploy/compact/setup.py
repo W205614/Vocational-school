@@ -95,7 +95,7 @@ def secrets_config():
     return env, {a: pw for a, pw in accounts.items() if a != 'data'}
 
 
-def prepare():
+def prepare(infrastructure_images=None):
     if (LOCAL / 'init-state.json').exists() or any((LOCAL / 'configs').glob('*.yml')):
         raise RuntimeError('Existing deployment: use incremental upgrade, not prepare')
     if subprocess.check_output(
@@ -589,6 +589,8 @@ def prepare():
     infrastructure['elasticsearch']['volumes'] = [
         'compact_search_v9:/usr/share/elasticsearch/data'
     ]
+    for service, image in (infrastructure_images or {}).items():
+        infrastructure[service]['image'] = image
     for group in list(GROUPS) + ['gateway']:
         from application_layout import application_mounts, application_dependencies
 
@@ -973,12 +975,20 @@ def main():
     parser.add_argument('--skip-package', action='store_true')
     parser.add_argument('--clone', type=Path)
     parser.add_argument('--group', choices=list(GROUPS) + ['gateway'])
+    parser.add_argument('--security-images', action='store_true', help='bind the locally built security images when preparing a fresh deployment')
     args = parser.parse_args()
+    if args.security_images and args.action != 'prepare':
+        parser.error('--security-images applies only to prepare')
     from maintenance import maintenance_lock
 
     with maintenance_lock(LOCAL):
         if args.action == 'prepare':
-            prepare()
+            if args.security_images:
+                from security_images import binding_images
+
+                prepare(binding_images())
+            else:
+                prepare()
         elif args.action == 'init':
             initialize(args.clone)
         elif args.action == 'build':

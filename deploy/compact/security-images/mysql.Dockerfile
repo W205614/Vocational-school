@@ -1,0 +1,26 @@
+ARG LOCKED_BASE=scratch
+FROM $LOCKED_BASE
+RUN --mount=type=bind,source=rpms,target=/tmp/rpms,ro \
+    set -eu; \
+    for package in /tmp/rpms/*.rpm; do \
+        rpm --checksig -v "$package" | grep -E 'Signature.*: OK'; \
+    done; \
+    rpm -Uv /tmp/rpms/*.rpm; \
+    test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' libzstd)" = '1.5.5-1.el9_9.1'; \
+    test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' zstd)" = '1.5.5-1.el9_9.1'
+COPY --chmod=0755 gosu /usr/local/bin/gosu
+RUN --mount=type=bind,source=wheels,target=/tmp/wheels,ro \
+    set -eu; \
+    site=/usr/lib/mysqlsh/lib/python3.13/site-packages; \
+    cd "$site"; \
+    rm -rf -- certifi certifi-2026.2.25.dist-info \
+        urllib3 urllib3-2.6.3.dist-info \
+        cryptography cryptography-46.0.5.dist-info \
+        OpenSSL pyopenssl-25.3.0.dist-info oci oci-2.168.2.dist-info; \
+    export LD_LIBRARY_PATH=/usr/lib/mysqlsh/lib; \
+    /usr/lib/mysqlsh/bin/python3.13 -m pip --disable-pip-version-check install \
+        --no-cache-dir --no-compile --no-index --no-deps --require-hashes \
+        --find-links /tmp/wheels --target "$site" -r /tmp/wheels/requirements.txt; \
+    /usr/lib/mysqlsh/bin/python3.13 -m pip check; \
+    gosu --version; \
+    test "$(gosu mysql id -un)" = mysql
