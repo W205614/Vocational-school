@@ -10,7 +10,7 @@
 
 项目按需维护，日常改动合入 `dev`。参与开发见[贡献指南](CONTRIBUTING.md)，安全问题报告见[安全政策](SECURITY.md)。
 
-最新源码预览为 [v0.1.0-preview.10](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.10)。本版提供可本机构建的 MySQL 和 Elasticsearch 安全补丁镜像。修复范围和剩余发现见 [preview.10 版本说明](docs/releases/v0.1.0-preview.10.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
+最新源码预览为 [v0.1.0-preview.10](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.10)。本版提供可本机构建的 MySQL 和 Elasticsearch 安全补丁镜像，并更新网页端的 Nginx。修复范围和剩余发现见 [preview.10 版本说明](docs/releases/v0.1.0-preview.10.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 多班级的开课配置、教师与助教职责、学员转班和结班规则见[班级教务](docs/classroom-teaching.md)。
 
