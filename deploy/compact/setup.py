@@ -840,7 +840,7 @@ def build(package=True, group=None):
         )
         heap = '384m' if group == 'gateway' else '768m'
         packages = (
-            "tzdata 'zlib>=1.4-r0' 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' "
+            "tzdata 'zlib>=1.4-r0' 'sqlite-libs>=3.54.1-r0' 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' "
             "'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' "
             "'openssl>=3.5.9-r2' 'gnutls>=3.8.14-r0' 'libfontenc>=1.1.10-r0' "
             "'libexpat>=2.11.0-r0'"

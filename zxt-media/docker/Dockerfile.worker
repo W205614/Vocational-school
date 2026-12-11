@@ -1,7 +1,7 @@
 FROM eclipse-temurin:21-jre-alpine@sha256:b6ea71e690a72ba240b3d1b5c477410014862f9ea2cc73ab40e41ff21b03ba1c
 ARG VCS_REF
 LABEL org.opencontainers.image.revision=$VCS_REF
-RUN apk add --no-cache --upgrade tzdata 'zlib>=1.4-r0' ffmpeg clamav curl \
+RUN apk add --no-cache --upgrade tzdata 'zlib>=1.4-r0' 'sqlite-libs>=3.54.1-r0' ffmpeg clamav curl \
       'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
       'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'openssl>=3.5.9-r2' \
       'gnutls>=3.8.14-r0' 'libfontenc>=1.1.10-r0' \
