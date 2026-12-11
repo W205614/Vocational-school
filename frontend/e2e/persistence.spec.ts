@@ -63,6 +63,7 @@ test('student notes persist after refresh and reject stale edits', async ({ page
 test('student favorites and access errors remain correct after refresh', async ({ page }, info) => {
   test.skip(info.project.name !== 'student');
   await login(page, 'student', '/favorites');
+  await expect(page).toHaveURL(/\/favorites$/);
   const token = await page.evaluate(() => sessionStorage.getItem('school-token'));
   async function setFavorite(method: 'PUT' | 'DELETE') {
     const request = () => page.request.fetch('/api/v2/favorites/1', {
@@ -83,8 +84,15 @@ test('student favorites and access errors remain correct after refresh', async (
   }
   await setFavorite('PUT');
   await setFavorite('PUT');
+  const favoritesAfterReload = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/v2/favorites',
+  );
   await page.reload();
-  await expect(page.getByRole('link', { name: '查看课程', exact: true })).toBeVisible();
+  expect((await favoritesAfterReload).status()).toBe(200);
+  const savedCourse = page
+    .getByRole('link', { name: '查看课程', exact: true })
+    .and(page.locator('[href="/courses/1"]'));
+  await expect(savedCourse).toBeVisible();
   const forbidden = await page.request.get('/api/v2/admin/payment-conflicts', {
     headers: { Authorization: 'Bearer ' + token, 'user-info': accounts.admin.id, 'user-role': '1' },
   });

@@ -258,8 +258,10 @@ test('finished mistakes keep snapshot feedback and cross-device revision never a
   const snapshot = original.questions.find((q: any) => String(q.question_id) === m.reviewQuestion);
   expect(snapshot.answer).toBe('1,2');
   expect(snapshot.analysis).toBe('Motivation snapshot analysis');
+  const loadingReview = page.getByRole('status').filter({ hasText: '正在处理…' });
   await page.reload();
   await choose(page, '筛选错题课程', m.name);
+  await expect(loadingReview).toHaveCount(0);
   await choose(page, '筛选题型', '多选题');
   const row = page
     .locator('.review-row')
@@ -287,6 +289,7 @@ test('finished mistakes keep snapshot feedback and cross-device revision never a
     const device = await deviceContext.newPage();
     await login(device, 'student', '/review');
     await choose(device, '筛选错题课程', m.name);
+    await expect(device.getByRole('status').filter({ hasText: '正在处理…' })).toHaveCount(0);
     await choose(device, '掌握状态', '已掌握');
     const retainedRow = device
       .locator('.review-row')
