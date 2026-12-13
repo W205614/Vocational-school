@@ -1,8 +1,8 @@
 # 职学堂 · 职业教育在线学习与班级教学平台
 
-学生可以自主选课、观看视频、参加考试和复习错题，也可以加入班级，按教学安排提交作品、向老师提问并根据反馈修改。教师在工作台处理作业、答疑和阅卷，管理员负责开班、分配教职员和管理课程交易。
+职学堂面向职业技能学习和班级教学。学生可以自主选课，也可以跟班学习。教师按班安排教学任务，管理员负责开班、分配教职员和管理课程交易。
 
-职学堂采用 Java 21、Spring Boot 4 和 Vue 3，适合本机学习与演示。新环境使用合成课程和账号，支付与短信默认在本地模拟。
+项目采用 Java 21、Spring Boot 4 和 Vue 3，适合本机学习与演示。新环境使用合成课程和账号，支付与短信默认在本地模拟。
 
 [获取源码预览](#获取方式与发布状态) · [首次部署](#全新环境准备) · [登录体验](#首次登录与体验) · [已有环境启动](#已有环境启动) · [源码导航](#源码导航)
 
@@ -12,17 +12,19 @@
 
 ![职学堂学生门户，展示课程搜索、筛选和我的班级入口](docs/assets/20261213/portal-1440.png)
 
-当前品牌为 **职学堂 / Zhixuetang**，业务模块使用 `zxt-` 前缀和 `com.zhixuetang` 包名。历史交付记录保留当时的名称、素材来源、截图及验证范围。
+## 三种角色如何协作
 
-生产接入提供支付宝、阿里云短信、腾讯 COS 适配，以及安全试看、跨域隐私任务、首次配置和验收工具。真实供应商、云环境、容量与容灾仍待验收；软件交付状态、本地验证范围及接入顺序见[生产就绪说明](docs/production-readiness.md)。
+| 角色 | 主要操作 | 查看结果 |
+| --- | --- | --- |
+| 学生 | 自主选课或加入班级，观看视频、提交作品、提问和参加考试 | 续播进度、教师反馈、错题复习和班级成绩 |
+| 教师 | 安排班级任务，答疑、批改作品和阅卷 | 教学待办、学生学习情况和班级总评 |
+| 管理员 | 维护课程与媒资、开班、分配教职员、处理订单与退款 | 报名名册、课程变更记录和交易状态 |
 
-项目按需维护，日常改动合入 `dev`。参与开发见[贡献指南](CONTRIBUTING.md)，安全问题报告见[安全政策](SECURITY.md)。
-
-最新源码预览为 [v0.1.0-preview.12](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.12)。本版更新 MySQL 和 Elasticsearch 镜像的系统安全补丁，沿用 [preview.11 的学习与教学功能](docs/releases/v0.1.0-preview.11.md)。升级步骤和仍需跟踪的 6 条高危记录见 [preview.12 版本说明](docs/releases/v0.1.0-preview.12.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
-
-多班级的开课配置、教师与助教职责、学员转班和结班规则见[班级教务](docs/classroom-teaching.md)。
+例如，管理员开班并分配教师后，学生可从课程详情入班。教师发布班级作业，学生提交作品，教师批改后学生可查看评语。具体权限和结班规则见[班级教务](docs/classroom-teaching.md)。
 
 ## 获取方式与发布状态
+
+最新源码预览为 [v0.1.0-preview.12](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.12)。本版更新 MySQL 和 Elasticsearch 镜像的系统安全补丁，沿用 [preview.11 的学习与教学功能](docs/releases/v0.1.0-preview.11.md)。升级步骤和仍需跟踪的 6 条高危记录见 [preview.12 版本说明](docs/releases/v0.1.0-preview.12.md)。`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 | 方式 | 当前状态与用途 |
 | --- | --- |
@@ -30,7 +32,7 @@
 | 跟进开发 | 克隆 `dev`，按[贡献指南](CONTRIBUTING.md)使用独立开发和验收环境 |
 | 查阅历史版本 | [GitHub Tags](https://github.com/W205614/Vocational-school/tags)保留各版源码，[历版说明](docs/README.md#当前交付记录)记录改动和验证范围 |
 
-应用镜像按下文从发布源码在本机构建。
+项目按需维护，日常改动合入 `dev`。安全问题请通过[安全政策](SECURITY.md)中的私密渠道报告。
 
 源码 ZIP 不含 Git 元数据，而构建工具需要核对提交和源码绑定，请使用下文的 Git 克隆方式。新源码不会自动替换已有日常容器；已有环境先按[升级说明](docs/stability-operations.md#升级已有部署)核对完整构建绑定和恢复前提，不用初始化空库代替升级。
 
@@ -44,9 +46,9 @@
 - Node.js 22.x（最低 22.12.0）和 npm、Python 3.12+。
 - Docker Engine 与 Compose v2；Windows 可使用 Docker Desktop 的 Linux 容器模式。
 - HTTPS 入口另需 OpenSSL、覆盖 `localhost` 的证书和客户端信任配置，见[运行凭据与 HTTPS](docs/runtime-credential-security.md)。Linux 新环境还需从外部凭据管理系统注入稳定的 `ZXT_SECRET_KEY`。
-- 能下载 Maven/npm 依赖及 Docker 镜像的网络。Docker 内存预算建议预留 12 GB（按当前容器内存上限估算，并非实测最低配置）。
+- 网络需能访问 GitHub、Go 模块代理和校验服务、Maven、npm、PyPI、镜像仓库及[补丁锁文件](deploy/compact/security-images/inputs.json)中的软件包地址。Docker 内存预算建议预留 12 GB（按当前容器内存上限估算，并非实测最低配置）。
 
-本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
+本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。补丁构建锁定 `linux/amd64`。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
 
 ```powershell
 git clone --branch v0.1.0-preview.12 https://github.com/W205614/Vocational-school.git
@@ -113,12 +115,23 @@ Get-Content deploy/compact/.local/accounts.json
 
 分别使用 `student`、`teacher`、`admin` 下的 `username` 和 `password` 登录对应端。密码随机生成，账号文件仅保存在本地，不要提交或公开。
 
-1. **游客**可在目录按难度、预计学习时长和试看状态筛选，打开课程详情核对学习目标与先修要求。
-2. **学生**可报名免费课或使用模拟支付选课，在「我的学习」继续播放与记笔记，提交课程作业、查看教师反馈，收到更正提醒后对照原版与新版要求。限期免费课到期且仍开放报名时，可以重新报名并继续学习。考试讲评、错题本和积分记录也从学生端进入。
-3. **教师**可从「教学待办」查看授权课程的阅卷、答疑和待反馈作业，按课程筛选，处理后打开下一项。
-4. **管理员**可盘点历史课程资料和变更记录，批量准备草稿或已上架课程的试看片段，更正已发布作业，并在删除媒资前查看引用它的课程与小节。
+### 初始化后即可体验
 
-启动成功后，可以在学生门户搜索到演示课程并打开详情，在管理工作台用对应角色登录。页面打不开或搜索为空时，见[日常启停与排障](deploy/compact/README.md#日常启停与常见问题)。
+1. 在学生门户搜索「开发环境入门」，打开课程详情，用学生账号报名免费课。
+2. 搜索「Java 接口开发实训」，体验下单和模拟支付。权益生效后，从「我的学习」查看已选课程。
+3. 在工作台分别用教师和管理员账号登录，查看「教学学情与答疑」和「班级教务」。待办内容取决于授课授权和学生提交记录。
+
+这些课程名适用于全新初始化的演示数据。已有环境沿用原有课程。页面打不开或搜索为空时，见[日常启停与排障](deploy/compact/README.md#日常启停与常见问题)。
+
+### 需要先准备内容的体验
+
+| 想体验的功能 | 先完成的操作 |
+| --- | --- |
+| 视频播放、续播和时间点笔记 | 上传已获授权的视频，关联课程小节并发布课程。也可以按[本机课程导入手册](deploy/compact/LOCAL_COURSE_IMPORT.md)导入独立免费课 |
+| 作品提交、教师反馈和作业更正 | 管理员发布课程实操作业，已选课学生提交作品，授课教师再处理[教学待办](docs/learning-experience.md#课程实操作业与班级任务) |
+| 入班、班级考试和成绩发布 | 管理员[创建班级并分配教师](docs/classroom-teaching.md)，开放招生后由学生入班，教师安排考核 |
+
+初始化提供合成课程和目录。课程里列出视频小节，不代表已有可播放的文件。仓库不附带本机教学视频。
 
 ## 已有环境启动
 
@@ -128,7 +141,7 @@ Get-Content deploy/compact/.local/accounts.json
 python deploy/compact/setup.py up
 ```
 
-升级或启动失败时查阅[默认部署手册](deploy/compact/README.md)。保留本机配置、媒资和数据卷。
+停止时运行 `python deploy/compact/setup.py stop`，保留本机配置、媒资和数据卷。查看容器状态和日志见[日常启停与常见问题](deploy/compact/README.md#日常启停与常见问题)。
 
 ## 常见问题
 
@@ -138,7 +151,7 @@ python deploy/compact/setup.py up
 
 ## 源码导航
 
-默认部署由网关和四个组合应用对外提供服务。在业务模块中修改功能，在组合应用中查看这些模块如何一起启动。
+职学堂（Zhixuetang）的业务模块使用 `zxt-` 前缀，Java 包名以 `com.zhixuetang` 开头。默认部署由网关和四个组合应用对外提供服务。在业务模块中修改功能，在组合应用中查看这些模块如何一起启动。
 
 | 想做什么                     | 从哪里开始                                                                                                            |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -158,7 +171,9 @@ python deploy/compact/setup.py up
 
 早期版本的恢复演练和业务回归见[历版说明](docs/README.md#当前交付记录)和[专项验收](docs/README.md#历史专项验收)。
 
-源码检查结果见 [GitHub Actions](https://github.com/W205614/Vocational-school/actions)。在本地复现可从[贡献指南](CONTRIBUTING.md#修改与验证)进入前端检查及隔离回归。真实支付、短信、对象存储，以及生产容量、高可用和容灾的验证范围见[生产就绪说明](docs/production-readiness.md)。
+源码检查结果见 [GitHub Actions](https://github.com/W205614/Vocational-school/actions)。在本地复现可从[贡献指南](CONTRIBUTING.md#修改与验证)进入前端检查及隔离回归。
+
+项目已提供支付宝、阿里云短信和腾讯 COS 适配。真实供应商、云环境、容量、高可用与容灾仍待验收，接入条件见[生产就绪说明](docs/production-readiness.md)。
 
 ## 来源与许可
 

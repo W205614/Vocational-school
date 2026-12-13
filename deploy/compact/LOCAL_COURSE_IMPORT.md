@@ -26,7 +26,7 @@ python deploy/compact/import_local_course.py --home <isolated-home> --source-roo
 python deploy/compact/import_local_course.py --home <isolated-home> --source-root "<source>" --course-name "Java微服务实战-隔离验证" --include "day01/<file1>.mp4" --include "day02/<file2>.mp4" --include "day03/<large-file>.mp4" --apply
 ```
 
-`--limit 1` 至 `--limit 3` 也可用于取自然顺序最前几个文件；与 `--include` 互斥。任何部分选择都拒绝指向日常 `zhixuetang-compact` 项目，不能把三文件结果当作全量交付。
+`--limit 1` 至 `--limit 3` 也可用于取自然顺序最前几个文件；与 `--include` 互斥。任何部分选择都拒绝指向日常项目 `zhixuetang-compact` 或 `tianji-compact`，不能把三文件结果当作全量交付。
 
 重复运行完全相同的三文件命令，应复用同一课程、目录和媒资，不重复发布。随后实际体验游客发现课程、学生免费报名／播放／计时，以及教师学情。大文件应确认真实 Range 字节可读。
 

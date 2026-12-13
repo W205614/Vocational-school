@@ -17,13 +17,15 @@
 
 ## 升级已有部署
 
+先确认要更新的组件。如果已运行 preview.11 应用，仅应用 preview.12 的 MySQL 和 Elasticsearch 补丁，请按[基础设施升级步骤](releases/v0.1.0-preview.12.md#获取与升级)操作，保留七个应用和网页镜像。以下构建、暂存和部署步骤适用于应用升级。
+
 不要重新执行 `setup.py prepare` 或首次初始化，不要覆盖既有 `.env`、密钥及数据卷。
 
 `upgrade_existing.py deploy` 的 `--backup` 参数必须指向目标部署下经过校验的完整停写备份。维护窗口可按既定策略执行一次性手动备份，自动计划任务可保持停用。执行升级前，核对备份时间、部署归属及对应镜像；已有业务写入时，应为本次切换重新创建恢复点。
 
 本机日常更新及恢复点状态见[备份状态、空间与计划任务](#备份状态空间与计划任务)，以往部署结果见[交付索引](../deploy/compact/reports/README.md)。
 
-公共 `deploy/compact/compose.yaml` 不再保存本机镜像 SHA、搜索卷和 RabbitMQ 主机名。旧版本更新源码前，先按[部署手册](../deploy/compact/README.md#干净启动)的独立复制命令保存原生效文件；旧版本尚无 `migrate-runtime` 命令，不能先拉取新模板再拿它替代原配置。若存在未完成的 `ops-status/resume.json`，先用原版本恢复备份状态，再升级。已经迁移的部署直接使用私有 `.local/compose.runtime.yaml`；所有 Compose 命令必须指定部署目录作为 `--project-directory`，不要直接运行公共模板替换已有容器。
+公共 `deploy/compact/compose.yaml` 不再保存本机镜像 SHA、搜索卷和 RabbitMQ 主机名。旧版本更新源码前，先按[部署手册](../deploy/compact/README.md#保留旧版运行配置)的独立复制命令保存原生效文件；旧版本尚无 `migrate-runtime` 命令，不能先拉取新模板再拿它替代原配置。若存在未完成的 `ops-status/resume.json`，先用原版本恢复备份状态，再升级。已经迁移的部署直接使用私有 `.local/compose.runtime.yaml`；所有 Compose 命令必须指定部署目录作为 `--project-directory`，不要直接运行公共模板替换已有容器。
 
 从旧品牌版本升级时，在新 JAR 首次启动前迁移已有私有配置。先查看只读计划，核对目标部署与变更路径，再应用同一目标：
 

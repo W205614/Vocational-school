@@ -4,9 +4,35 @@
 
 新建凭据的加密存储、Linux 外部密钥注入与 HTTPS 刷新契约见[运行凭据与 HTTPS](../../docs/runtime-credential-security.md)。下列开发 HTTP 地址不提供 WebKit 的 Secure Cookie 刷新；API 冒烟需把 `ZXT_ACCEPTANCE_ORIGIN` 指向已配置 HTTPS 的入口。
 
-## 准备和启动
+## 先选择验收方式
 
-需要 Docker Desktop、Java 21、Maven、Python（requirements.txt，账户种子另外需要 bcrypt）、Node 22。服务启动工具目前适用于 Windows；CI 的数据库/消息/算法测试适用于 Linux。第一次执行：
+| 目标 | 所需环境 | 入口 |
+| --- | --- | --- |
+| 首次体验完整业务 | 全新 compact 环境，使用合成数据 | [首次部署](../../README.md#全新环境准备) |
+| 验证后端和数据库 | 独立验收基础设施，无需历史库 | [专用测试库](#专用测试库) |
+| 在合成环境跑浏览器回归 | 单独准备的可丢弃 compact 副本 | [隔离回归](../compact/README.md#回归) |
+| 复现历史独立服务环境 | Windows 和可读取的历史容器 `tianji-desktop-mysql-1` | [历史环境克隆](#历史环境克隆) |
+
+所有命令从仓库根目录执行。安装[开发依赖](../../CONTRIBUTING.md#开发准备)和 `deploy/acceptance/requirements.txt` 中的 Python 包。完整媒资测试需要 `ffmpeg`、`ffprobe` 和符号链接权限。Linux 需事先注入稳定的 `ZXT_SECRET_KEY`。
+
+## 专用测试库
+
+在全新的独立验收环境按以下顺序执行。此路线准备 `acceptance_common`、`acceptance_learning`、`acceptance_exam` 和 `acceptance_pay` 四个测试库及搜索结构。它不提供完整业务数据和网页服务，执行完后无需继续下面的历史克隆或业务冒烟步骤。
+
+```powershell
+python -m pip install -r deploy/acceptance/requirements.txt
+python deploy/acceptance/prepare.py
+python deploy/acceptance/compose.py -f deploy/acceptance/compose.extras.yaml --profile search up -d --wait elasticsearch
+python deploy/acceptance/initialize_test_schemas.py
+python deploy/acceptance/prepare_search.py --schema-only
+python deploy/acceptance/run_tests.py --suite regression
+```
+
+对应的 Linux CI 步骤见 [Reliability 工作流](../../.github/workflows/reliability.yml)。
+
+## 历史环境克隆
+
+仅当历史 MySQL 容器存在、正在运行且允许复制其业务数据时执行。`--clone` 从 `tianji-desktop-mysql-1` 读取 12 个数据库，拒绝覆盖已有验收业务库。没有该容器时选用上方路线，勿将克隆源替换为日常数据库。迁移检测到历史重复记录时会停止，须先核对数据。
 
 ```powershell
 python -m pip install -r deploy/acceptance/requirements.txt
@@ -22,9 +48,9 @@ python deploy/acceptance/rebuild_search.py
 python deploy/acceptance/prepare_observability.py
 ```
 
-`--clone` 只读取历史 `tianji-desktop` MySQL 的 12 个数据库，克隆源沿用现有资源身份 `tianji-desktop-mysql-1`，拒绝覆盖已有验收库。新建默认部署使用 `zhixuetang-compact`，品牌更名不会重命名历史资源。没有该历史部署时，CI 使用 `initialize_test_schemas.py` 初始化四个专用测试库，仅验证后端集成测试，不等同完整业务环境。迁移发现历史重复记录会停止，必须先人工核对；不得删除记录来绕过唯一约束。
-
 本地随机凭据、克隆备份、对象、运行配置、PID 和报告保存在被忽略的 `.env`/`.local`。不要提交、展示或分享这些文件。启动器从完成构建的可执行 JAR 创建 SHA-256 校验的固定副本，运行中的 JVM 不读取 Maven target/classes；先完成构建再启动。当前 Windows Java 路径见 `start_service.py`，迁移到其他电脑前调整路径。
+
+两个开发服务器分别占用一个终端，先安装依赖，再在各自终端启动。
 
 ```powershell
 npm --prefix frontend ci
@@ -32,11 +58,11 @@ npm --prefix frontend run dev --workspace @school/student
 npm --prefix frontend run dev --workspace @school/admin
 ```
 
-默认开发端口见 frontend 的 Vite 配置；浏览器验收专用端口为学生端 23500、管理端 23501，网关为 23310。账户在 `.local/accounts.json`，只在本机查看。显式本地模式支持持久化模拟支付、短信和真实文件/视频字节；生产环境不得启用模拟标志。
+开发服务器默认端口为学生端 3200、管理端 3201；浏览器验收专用端口为学生端 23500、管理端 23501，网关为 23310。账户在 `.local/accounts.json`，只在本机查看。显式本地模式支持持久化模拟支付、短信和真实文件/视频字节；生产环境不得启用模拟标志。
 
 ## 回归及证据
 
-按顺序执行，浏览器、重启、状态投影修改、压测不能互相重叠：
+以下步骤要求已启动完整的独立服务环境。按顺序执行，浏览器、重启、状态投影修改、压测不能互相重叠：
 
 ```powershell
 python deploy/acceptance/run_tests.py --modules zxt-remark,zxt-user,zxt-promotion,zxt-learning,zxt-exam,zxt-pay/zxt-pay-service,zxt-auth/zxt-auth-service,zxt-search,zxt-gateway,zxt-trade --tests PageQueryTest,ReliabilityDatabaseTest,ResponseConverterTest,CookieBuilderTest,AcceptanceFaultsTest,LearningReliabilityTest,DelayTaskTest,ExamReliabilityTest,ObjectiveScoringTest,DiscountServiceTest,ProviderSettlementTest,CourseRepositoryBulkTest,FeignBulkheadTest,ReliabilityMetricsTest,AsyncSmsClientReliabilityTest,VerificationCodeReliabilityTest,LikeConcurrencyReliabilityTest

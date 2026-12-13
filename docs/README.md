@@ -42,7 +42,7 @@
 
 - 2026-11-22 的隔离业务回归覆盖选课、学习、阅卷、退款和并发编辑，详见[多角色体验](product-experience-acceptance.md)、[四项后续需求](product-experience-followup-acceptance.md)和[七项产品改进](product-improvements-acceptance.md)。
 - [2026-11-10 安全与发布复核](security-review-20261110.md)记录当时的告警、误报证据和镜像分发限制。
-- [2026-11-07 本地验证](production-readiness.md#本轮本地验证2026-11-07)覆盖短信回执、安全试看和隐私任务。
+- [2026-11-07 本地验证](production-readiness.md#本地验证2026-11-07)覆盖短信回执、安全试看和隐私任务。
 - [部署与专项验收索引](../deploy/compact/reports/README.md)汇总历史部署、商业化工具和真实课程测试。
 
 请勿上传含有账号、凭据、业务数据的日志或备份。

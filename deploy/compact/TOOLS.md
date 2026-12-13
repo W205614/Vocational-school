@@ -1,13 +1,16 @@
 # 部署与运维工具索引
 
-以下路径均相对于仓库根目录。首次部署按[项目 README](../../README.md)顺序执行；已有部署按[部署手册](README.md)操作。工具可能修改数据库或创建演练环境，先阅读对应文档与参数，避免直接批量运行。
+下表中的脚本均位于 `deploy/compact/`。在仓库根目录执行命令，例如 `python deploy/compact/setup.py up`。首次部署按[项目 README](../../README.md)顺序执行；已有部署按[部署手册](README.md)操作。工具可能修改数据库或创建演练环境，先阅读对应文档与参数，避免直接批量运行。
 
 ## 默认部署与日常维护
 
 | 工具                                                               | 用途                                                                               |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | `enable_tls.py` | 配置操作者提供的网页 TLS 证书，见[凭据与 HTTPS](../../docs/runtime-credential-security.md) |
-| `setup.py prepare/init/build/up`                                   | 生成本机配置、初始化全新环境、源码构建、启动                                       |
+| `security_images.py` | 构建锁定的 MySQL 和 Elasticsearch 补丁镜像，供新安装或已验证的补丁升级使用 |
+| `setup.py prepare --security-images`、`setup.py init` | 仅供全新部署，依次生成配置、绑定补丁镜像并初始化合成数据 |
+| `setup.py build` | 从已提交的源码构建应用和网页镜像 |
+| `setup.py up`、`setup.py stop` | 按当前部署的项目名和凭据启动、停止服务，保留数据 |
 | `prepare_search.py`、`rebuild_search.py`                           | 搜索索引准备与数据重建                                                             |
 | `upgrade_existing.py`                                              | 已有部署的受控增量升级                                                             |
 | `backup.py`、`restore.py`                                          | 完整备份与隔离恢复；只保留最新受管有效包                                           |
