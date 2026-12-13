@@ -64,10 +64,8 @@ flowchart LR
 - `deploy/compact/` 是默认部署。命令用途见[工具索引](../deploy/compact/TOOLS.md)。
 - `deploy/production/` 是独立生产候选部署包，要求外部集群和托管服务；高可用、供应商和容量按目标环境分别验收。四组应用保持独立模块上下文，启动任务执行完成后才就绪；生产 RPC 另受静态调用清单限制。
 - `deploy/acceptance/` 仍被当前 CI 使用；compact 也复用其模块清单、迁移、测试入口及容器模板。
-- `deploy/operations/` 提供共享快照与 Redis 工具，compact 显式传入当前运行配置；`deploy/final/` 中对应文件保留为兼容入口，不再作为 compact 的配置来源。
-- `deploy/compact/reports/` 保存当前部署与仍适用的专项交付记录；过时批次报告、旧 `docs/evidence/` 和固定旧提交的探针已按本次清理范围移出工作目录，当前测试与恢复工具继续保留。
-
-旧 VM 向 Docker Desktop 迁移目录 `deploy/docker/` 属于已退役的本机迁移材料，不是当前部署依赖，不加入 Git；本次整理将其移入回收站。旧根目录 Jenkins `startup.sh` 及配套 `Dockerfile` 已移除；当前构建通过 `setup.py build` 完成。
+- [`deploy/operations/`](../deploy/operations/README.md) 提供快照与 Redis 工具，compact 显式传入当前运行配置。[`deploy/final/`](../deploy/final/README.md) 保留兼容入口，日常启动使用 compact。
+- [`deploy/compact/reports/`](../deploy/compact/reports/README.md) 收录部署与专项验收记录，以及告警规则测试夹具。
 
 ## 推荐阅读顺序
 

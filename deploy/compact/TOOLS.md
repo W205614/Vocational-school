@@ -40,4 +40,4 @@
 
 `benchmark_*.py`、`load_*.py`、`mixed_*.py`、`performance_acceptance.py`、`summarize_performance.py` 等用于专门的性能或隔离实验，协议与边界见 [OPTIMIZATION.md](OPTIMIZATION.md)，不属于首次使用所需命令。
 
-[reports/](reports/README.md) 只列当前保留的部署与专项交付记录。旧提交专用探针、兼容补丁和过时结果已移出工作目录；当前测试、性能和恢复工具继续保留。`deploy/acceptance/`、`deploy/final/` 内仍有当前工具导入的实现和兼容入口，应一起保留。
+[交付索引](reports/README.md)列出部署与专项验收记录。当前工具仍依赖 `deploy/acceptance/` 和 `deploy/final/` 中的实现与兼容入口，详见[部署目录之间的依赖](../../docs/project-structure.md#部署目录之间的依赖)。

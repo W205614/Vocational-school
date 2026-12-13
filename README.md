@@ -154,15 +154,9 @@ python deploy/compact/setup.py up
 
 ## 验证与已知边界
 
-[preview.9](docs/releases/v0.1.0-preview.9.md) 的隔离验收覆盖恢复、学生端课程探测、赛季结算和 HTTPS 交卷评测。[preview.10](docs/releases/v0.1.0-preview.10.md) 记录两套基础设施补丁的构建、验收和剩余发现。
+[preview.12 本机验收](docs/releases/v0.1.0-preview.12.md#本机验收)核对了 240 张表的校验值，验证了课程搜索、三种角色的查询和双端 6 个页面视图。应用沿用 [preview.11](docs/releases/v0.1.0-preview.11.md#部署和验证)，该版回归覆盖切班、答疑、批改、退款后班籍和成绩查询。浏览器验证使用隔离账号和模拟支付。
 
-preview.8 的定向复验覆盖 RabbitMQ 空卷启动、Grafana 慢启动和真实浏览器的视频续签。验证环境与结果见 [本版说明](docs/releases/v0.1.0-preview.8.md)。
-
-preview.7 的[发布提交检查](https://github.com/W205614/Vocational-school/commit/896baa41102a5266fb83de03300855d4c5cc8702/checks)包含后端、前端、隔离浏览器业务流程及镜像安全检查。最终 JAR 与镜像的软件包版本见[本版说明](docs/releases/v0.1.0-preview.7.md)。
-
-preview.6 的隔离回归覆盖同一课程的两期班、教职员授权、报名与模拟退款、作业和班级考试。恢复演练核对了 226 张表和 385 个媒资文件，本机升级应用三项迁移并通过清理后的冷启动检查。测试及镜像来源见 [preview.6 版本说明](docs/releases/v0.1.0-preview.6.md)和[验收提交检查](https://github.com/W205614/Vocational-school/commit/2d362e841f84c3975c71448daf4bc2957c32c20c/checks)。
-
-2026-11-22 的隔离验收使用合成账号、模拟支付和本地视频，覆盖购买与权益、学习与答疑、考试阅卷、退款，以及课程资料补录、批量试看、作业更正和并发编辑。各轮测试条件、结果和候选提交见[多角色体验](docs/product-experience-acceptance.md)、[四项后续需求](docs/product-experience-followup-acceptance.md)和[七项产品改进](docs/product-improvements-acceptance.md)。
+早期版本的恢复演练和业务回归见[历版说明](docs/README.md#当前交付记录)和[专项验收](docs/README.md#历史专项验收)。
 
 源码检查结果见 [GitHub Actions](https://github.com/W205614/Vocational-school/actions)。在本地复现可从[贡献指南](CONTRIBUTING.md#修改与验证)进入前端检查及隔离回归。真实支付、短信、对象存储，以及生产容量、高可用和容灾的验证范围见[生产就绪说明](docs/production-readiness.md)。
 

@@ -48,7 +48,7 @@ if (-not (Test-Path deploy/compact/.local/compose.runtime.yaml)) {
 }
 ```
 
-确认私有副本存在后再更新源码，保留 `.env`、`.local` 和卷。新版本直接采用该私有文件；不要把更新后的公共模板复制覆盖它。`setup.py migrate-runtime` 用于公共文件仍是旧生效配置时的解析等价核对，不适用于已将公共文件恢复为模板后的再次迁移。升级、搜索切换和备份只更新私有运行文件；旧备份包中的配置仍命名 `compose.yaml`，恢复时写入新的私有运行位置。过时批次的专用探针已移出工作目录；恢复验收使用下文当前工具。
+确认私有副本存在后再更新源码，保留 `.env`、`.local` 和卷。不要用更新后的公共模板覆盖私有文件。仅当公共文件仍是旧生效配置时，才可用 `setup.py migrate-runtime` 核对解析结果是否等价。升级、搜索切换和备份只更新私有运行文件。旧备份包中的 `compose.yaml` 恢复时写入新的私有运行位置。
 
 需要 Java 21、Maven、Node.js 22.x（最低 22.12.0）和 npm、Python 3.12+、Docker Compose 和可用镜像源。构建基础设施补丁还需要 Git 和支持自动工具链选择的 Go。Windows PowerShell 中请确认这些命令已加入 PATH。
 
@@ -263,8 +263,6 @@ python deploy/compact/restore.py <完整备份目录> --home .local/upgrade-rehe
 
 本轮学生登录HTTP 200；1080p视频实际播放9.016248秒、解码274帧，206 Range抽样字节与源文件一致；学习进度在MySQL保存为9秒，累计观看与折算时长均为9,072毫秒，刷新后从9秒续播。该结果只覆盖登录、实际播放和进度持久化／续播，没有重新执行全面业务或容量验收。七个应用／网页镜像来源及14个容器健康曾完成核对，验证后14个容器全部恢复停止。
 
-部署证据在仓库根目录 `.local/daily-deploy-20261031/` 的 `publication.json`、`healthy.json`、`narrow-result.json`、`preservation.json`、`stopped.json`。源码维护及隔离验证另存于 `.local/runtime-maintenance-20261031/`；后续文档提交与这批镜像的源码来源分别记录。该历史批次结束时，自动备份计划任务为 Disabled，旧数据包、镜像归档及恢复指针已经退役。当时保留的业务数据卷、课程视频和必要配置用于日常运行。
+该批次结束时，自动备份计划已停用，旧数据包、镜像归档及恢复指针已退役。七个数据卷和日常网络保留。现有环境的备份检查见[运维说明](../../docs/stability-operations.md#备份状态空间与计划任务)。
 
-验证结束后，清理本项目已替换的七个旧版镜像、构建重试留下的三个无引用中间镜像，以及上一轮两个停止的临时测试容器和其一个网络，没有删除数据卷；当前七个卷和日常网络保留。约1.31 GiB的可再生构建文件移入Windows回收站，未清空回收站，不将其记作已释放的宿主磁盘空间。逐项记录见同一私有目录中的 `docker-cleanup.json` 和 `recycled-builds-*.json`；其他项目、共享基础镜像及归属不明资源未操作。
-
-[真实课程专项](reports/real-local-course-20261026.md)保留原源码与分次测试来源；[商业化交付记录](../../docs/commercial-implementation-20261026.md)说明代码、工具的本地验证和目标云环境待验收范围。两份记录分别按各自提交和验证范围查阅。旧批次报告、旧专用探针与过时回滚材料已按本次清理范围移出工作目录，当前测试、恢复和性能工具继续保留。
+其他验收记录见[真实课程专项](reports/real-local-course-20261026.md)和[商业化交付记录](../../docs/commercial-implementation-20261026.md)。
