@@ -6,6 +6,9 @@ RUN --mount=type=bind,source=rpms,target=/tmp/rpms,ro \
         rpm --checksig -v "$package" | grep -E 'Signature.*: OK'; \
     done; \
     rpm -Uv /tmp/rpms/*.rpm; \
+    for package in openssl openssl-libs; do \
+        test "$(rpm -q --qf '%{EPOCH}:%{VERSION}-%{RELEASE}' "$package")" = '1:3.5.10-1.0.1.el9_9'; \
+    done; \
     test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' libzstd)" = '1.5.5-1.el9_9.1'; \
     test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' zstd)" = '1.5.5-1.el9_9.1'
 COPY --chmod=0755 gosu /usr/local/bin/gosu

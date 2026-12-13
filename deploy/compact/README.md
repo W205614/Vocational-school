@@ -64,7 +64,9 @@ python deploy/compact/prepare_search.py
 python deploy/compact/rebuild_search.py
 ```
 
-补丁构建适用于 Linux amd64 容器。锁文件固定上游镜像摘要、`gosu` 源码和 Go 版本以及 RPM、Python wheel 的 SHA-256。`prepare --security-images` 读取本机验收构建的镜像 ID。普通 `prepare` 仍可用于已有的基线测试流程；使用补丁版时请保留 `--security-images` 参数。补丁范围和已有环境的切换要求见 [preview.10 版本说明](../../docs/releases/v0.1.0-preview.10.md)。
+补丁构建适用于 Linux amd64 容器。[锁文件](security-images/inputs.json)固定上游镜像摘要、`gosu` 源码和 Go 版本以及 RPM、Python wheel 的 SHA-256。新环境使用 `prepare --security-images` 读取本机构建的镜像 ID。已有环境按 [preview.12 的升级说明](../../docs/releases/v0.1.0-preview.12.md#获取与升级)先备份并在隔离环境验证数据兼容性，再切换两个服务的镜像 ID，保留原卷。已有环境不要重新运行 `prepare` 或 `init`。
+
+2026-12-13 的补丁保持 MySQL 8.4.13 和 Elasticsearch 9.6.0，更新 MySQL 镜像的 [OpenSSL](https://linux.oracle.com/errata/ELSA-2026-111468.html) 和 Elasticsearch 镜像的 [glibc](https://access.redhat.com/security/cve/cve-2026-136270)。课程搜索不依赖 Watcher 或 ES|QL 外部数据源，补丁镜像默认关闭这两项功能。升级后在 `/_nodes/settings?flat_settings=true` 中核对 `xpack.watcher.enabled` 和 `esql.federation.enabled` 均为 `false`。相关 Java 包仍随 Elasticsearch 分发，需跟踪上游修复并复扫。
 
 初始化只使用版本库中的结构、权限目录和合成演示数据，不读取本机历史 JAR 或旧用户订单。遇到已有业务库但没有本初始化器日志时直接拒绝覆盖。`.env`、签名密钥、账号、配置、对象和报告保存在被忽略的 `.local` 中；演示登录账号查看 `.local/accounts.json`，不要提交该文件。每个运行账号只有所属库的 DML 权限，DDL 由迁移入口执行。
 

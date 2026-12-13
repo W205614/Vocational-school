@@ -1,4 +1,4 @@
-"""Build the preview.10 compact infrastructure images from locked upstream inputs."""
+"""Build compact infrastructure security images from locked upstream inputs."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor

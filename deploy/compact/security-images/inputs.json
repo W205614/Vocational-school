@@ -9,7 +9,7 @@
   },
   "mysql": {
     "base": "docker.io/library/mysql@sha256:d749cff259216c79bc22f77d1f1cbbe8a4673cfa22d9ad810fa4119b03e183e1",
-    "image": "zhixuetang-compact-infra/mysql:preview.10",
+    "image": "zhixuetang-compact-infra/mysql:security-20261213",
     "rpms": [
       {
         "file": "libzstd-1.5.5-1.el9_9.1.x86_64.rpm",
@@ -20,6 +20,16 @@
         "file": "zstd-1.5.5-1.el9_9.1.x86_64.rpm",
         "sha256": "b03b465e102b068b95c59be1972aad94290a84d962412bce86b4cec170a655f7",
         "url": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/zstd-1.5.5-1.el9_9.1.x86_64.rpm"
+      },
+      {
+        "file": "openssl-3.5.10-1.0.1.el9_9.x86_64.rpm",
+        "sha256": "a43e19eabea6162c627920573aa0356a88443ea8228c07d65a631cac4e1346ec",
+        "url": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/openssl-3.5.10-1.0.1.el9_9.x86_64.rpm"
+      },
+      {
+        "file": "openssl-libs-3.5.10-1.0.1.el9_9.x86_64.rpm",
+        "sha256": "697a7a06d1b884a2f945645edcc749fdde017f4464fd3c14f0a5408cccaf7f17",
+        "url": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/openssl-libs-3.5.10-1.0.1.el9_9.x86_64.rpm"
       }
     ],
     "wheels": [
@@ -139,7 +149,7 @@
   },
   "elasticsearch": {
     "base": "docker.elastic.co/elasticsearch/elasticsearch@sha256:ff159fe107068d95a96c377267b193194875e855fd488df289be80da1e8a2d3b",
-    "image": "zhixuetang-compact-infra/elasticsearch:preview.10",
+    "image": "zhixuetang-compact-infra/elasticsearch:security-20261213",
     "rpms": [
       {
         "file": "libzstd-1.5.5-1.el9_9.1.x86_64.rpm",
@@ -150,6 +160,21 @@
         "file": "openssl-libs-3.5.10-1.el9_9.x86_64.rpm",
         "sha256": "060d468c4132dd45abb1f56b61fce22269d094846938e85e6cc8f87f6f857596",
         "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/baseos/os/Packages/o/openssl-libs-3.5.10-1.el9_9.x86_64.rpm"
+      },
+      {
+        "file": "glibc-2.34-290.el9_9.2.x86_64.rpm",
+        "sha256": "ec14a172d9d50cb84956a4771b97693a6533d4ba5121287a8384fc121dd15b7e",
+        "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/baseos/os/Packages/g/glibc-2.34-290.el9_9.2.x86_64.rpm"
+      },
+      {
+        "file": "glibc-common-2.34-290.el9_9.2.x86_64.rpm",
+        "sha256": "98e2a11467d4e461f70813b501d6a302cd75a8393f7e74c05b31fd6d760fdc54",
+        "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/baseos/os/Packages/g/glibc-common-2.34-290.el9_9.2.x86_64.rpm"
+      },
+      {
+        "file": "glibc-minimal-langpack-2.34-290.el9_9.2.x86_64.rpm",
+        "sha256": "d326da350a3b63f2061ce9a1fc1c00b12842f1d0cc23f989ba08ae51772450dd",
+        "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/baseos/os/Packages/g/glibc-minimal-langpack-2.34-290.el9_9.2.x86_64.rpm"
       }
     ]
   }

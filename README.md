@@ -18,7 +18,7 @@
 
 项目按需维护，日常改动合入 `dev`。参与开发见[贡献指南](CONTRIBUTING.md)，安全问题报告见[安全政策](SECURITY.md)。
 
-最新源码预览为 [v0.1.0-preview.11](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.11)。本版更新学生门户、教师与管理工作台，修复切班、作业批改、答疑和退款后的班籍处理。使用范围与验证入口见 [preview.11 版本说明](docs/releases/v0.1.0-preview.11.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
+最新源码预览为 [v0.1.0-preview.12](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.12)。本版更新 MySQL 和 Elasticsearch 镜像的系统安全补丁，沿用 [preview.11 的学习与教学功能](docs/releases/v0.1.0-preview.11.md)。升级步骤和仍需跟踪的 6 条高危记录见 [preview.12 版本说明](docs/releases/v0.1.0-preview.12.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 多班级的开课配置、教师与助教职责、学员转班和结班规则见[班级教务](docs/classroom-teaching.md)。
 
@@ -49,7 +49,7 @@
 本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
 
 ```powershell
-git clone --branch v0.1.0-preview.11 https://github.com/W205614/Vocational-school.git
+git clone --branch v0.1.0-preview.12 https://github.com/W205614/Vocational-school.git
 cd Vocational-school
 python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci
