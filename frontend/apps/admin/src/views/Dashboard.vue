@@ -4,7 +4,10 @@ import { get } from '../../../../packages/shared/src/client';
 import { useTask, money, type Row } from '../../../../packages/shared/src/ui';
 import Status from '../../../../packages/shared/src/Status.vue';
 import OperationsQueue from '../components/OperationsQueue.vue';
+import type { Classroom } from '../../../../packages/shared/src/classroom';
 const task = useTask(),
+  classTask = useTask(),
+  classrooms = ref<Classroom[]>(),
   data = ref<Row>({}),
   table = ref(false);
 const labels: Record<string, string> = {
@@ -31,7 +34,13 @@ const days = computed<Row[]>(() =>
   [...(data.value.orderDays || [])].sort((a, b) => String(a.day).localeCompare(String(b.day))),
 );
 const highest = computed(() => Math.max(1, ...days.value.map((d) => Number(d.orders))));
-async function load() {
+function load() {
+  void classTask.run(async () => {
+    classrooms.value = await get<Classroom[]>('/admin/learning-hub/classrooms');
+  });
+  void loadOrders();
+}
+async function loadOrders() {
   await task.run(async () => {
     data.value = await get<Row>('/admin/dashboard');
   });
@@ -42,12 +51,24 @@ onMounted(load);
   <section class="dashboard-page">
     <div class="dashboard-welcome">
       <div>
-        <p class="eyebrow">教学管理工作台</p>
-        <h2>今天的工作，从这里开始。</h2>
-        <p class="muted">关注教学进展，也关注每一笔交易的结果。</p>
+        <h2>班级与课程</h2>
       </div>
-      <el-button @click="load" :disabled="task.busy.value">刷新数据</el-button>
+      <el-button @click="load" :disabled="task.busy.value || classTask.busy.value">刷新数据</el-button>
     </div>
+    <section class="class-overview card" aria-label="班级概览">
+      <Status :busy="classTask.busy.value" :error="classTask.error.value" />
+      <div v-if="classrooms && !classTask.busy.value && !classTask.error.value" class="class-counts">
+        <span>已发布 <strong>{{ classrooms.filter(item => item.state === 'OPEN').length }}</strong> 班</span>
+        <span>已停止报名 <strong>{{ classrooms.filter(item => item.state === 'CLOSED').length }}</strong> 班</span>
+        <span>待发布 <strong>{{ classrooms.filter(item => item.state === 'DRAFT').length }}</strong> 班</span>
+      </div>
+      <nav class="portal-shortcuts" aria-label="教学管理">
+        <RouterLink to="/classrooms">班级教务 →</RouterLink>
+        <RouterLink to="/teaching">查看学情与待办 →</RouterLink>
+        <RouterLink to="/course-study-information">选课资料盘点 →</RouterLink>
+      </nav>
+    </section>
+    <h2>交易与运营</h2>
     <Status :busy="task.busy.value" :error="task.error.value" />
     <p class="muted update-time">
       更新时间 {{ displayTime(data.updatedAt) }} · 以下数据来自当前部署
@@ -140,3 +161,12 @@ onMounted(load);
     </div>
   </section>
 </template>
+
+<style scoped>
+.dashboard-welcome h2 { margin: 0; }
+.class-overview { border-left: 4px solid var(--brand); }
+.class-counts { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.class-counts strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.metric-card { overflow-wrap: anywhere; padding: 18px; }
+.metric-card .stat { font-size: clamp(20px, 2vw, 30px); }
+</style>

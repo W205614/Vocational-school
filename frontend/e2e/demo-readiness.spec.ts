@@ -13,7 +13,7 @@ async function initialPassword(
   const response = page.waitForResponse((r) =>
     r.url().endsWith(admin ? '/accounts/admin/login' : '/accounts/login'),
   );
-  await page.getByRole('button', { name: admin ? '登录管理端' : '登录', exact: true }).click();
+  await page.getByRole('button', { name: admin ? '登录工作台' : '登录', exact: true }).click();
   expect((await response).status()).toBe(428);
   expect(await page.evaluate(() => sessionStorage.getItem('school-token'))).toBeFalsy();
   await expect(
@@ -24,7 +24,7 @@ async function initialPassword(
   await page.getByRole('button', { name: '保存新密码', exact: true }).click();
   await expect(page.locator('input[autocomplete="current-password"]')).toBeVisible();
   await page.locator('input[autocomplete="current-password"]').fill(next);
-  await page.getByRole('button', { name: admin ? '登录管理端' : '登录', exact: true }).click();
+  await page.getByRole('button', { name: admin ? '登录工作台' : '登录', exact: true }).click();
   await expect(page.locator('.sidebar')).toBeVisible();
 }
 

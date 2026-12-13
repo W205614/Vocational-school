@@ -1,10 +1,10 @@
-"""Create explicit browser-only course/exam fixtures; no baseline row replacement."""
+"""Seed demo courses or uniquely named browser fixtures without replacing existing rows."""
 
 from prepare import mysql, LOCAL
 import json, time, uuid
 
 
-def classroom_fixture(course, admin):
+def classroom_fixture(course, admin, demo):
     """Use a separate paid course so purchases cannot change legacy browser fixtures."""
     room_course, chapter, exam, objective, subjective = (course + step for step in range(70, 75))
     marker = uuid.uuid4().hex[:12]
@@ -12,7 +12,7 @@ def classroom_fixture(course, admin):
     quote = chr(96)
     layout = ','.join(quote + column + quote for column in columns)
     changes = {
-        'id': str(room_course), 'name': "'Classroom acceptance " + marker + "'",
+        'id': str(room_course), 'name': "'Java 班级综合测验'" if demo else "'Classroom acceptance " + marker + "'",
         'section_num': '1', 'media_duration': '0',
     }
     selected = ','.join(changes.get(column, quote + column + quote) for column in columns)
@@ -35,7 +35,7 @@ def classroom_fixture(course, admin):
                 classroomObjective=str(objective), classroomSubjective=str(subjective))
 
 
-def main():
+def main(*, demo=False):
     marker = uuid.uuid4().hex[:12]
     course = 810000000000000000 + int(time.time()) * 10
     chapter = course + 1
@@ -62,9 +62,10 @@ def main():
         line.split('\t')[0]
         for line in mysql('SHOW COLUMNS FROM course', 'tj_course').splitlines()
     ]
+    course_name = 'Java 接口开发实训' if demo else 'Browser course ' + marker
     substitutions = {
         'id': str(course),
-        'name': "'Browser course " + marker + "'",
+        'name': "'" + course_name + "'",
         'status': '2',
         'free': '0',
         'price': '100',
@@ -88,9 +89,9 @@ def main():
         'tj_course',
     )
     for i, name, type, parent in [
-        (chapter, 'Browser chapter', 1, 0),
-        (video, 'Browser video', 2, chapter),
-        (exam, 'Browser exam', 3, chapter),
+        (chapter, '课程导学' if demo else 'Browser chapter', 1, 0),
+        (video, '视频讲解' if demo else 'Browser video', 2, chapter),
+        (exam, '章节测验' if demo else 'Browser exam', 3, chapter),
     ]:
         mysql(
             f"INSERT INTO course_catalogue(id,name,course_id,type,parent_catalogue_id,media_duration,c_index,dep_id,creater,updater) VALUES({i},'{name}',{course},{type},{parent},2,{1 if type<3 else 2},0,{admin},{admin})",
@@ -115,7 +116,7 @@ def main():
     notes_substitutions = {
         **substitutions,
         'id': str(notes_course),
-        'name': "'Browser notes " + marker + "'",
+        'name': "'代码阅读与笔记整理'" if demo else "'Browser notes " + marker + "'",
         'status': '1',
     }
     notes_values = ','.join(notes_substitutions.get(c, '`' + c + '`') for c in columns)
@@ -141,7 +142,7 @@ def main():
     free_substitutions = {
         **substitutions,
         'id': str(free_course),
-        'name': "'Browser free " + marker + "'",
+        'name': "'软件开发基础'" if demo else "'Browser free " + marker + "'",
         'free': '1',
         'price': '0',
         'section_num': '1',
@@ -159,7 +160,7 @@ def main():
     enrollment_substitutions = {
         **free_substitutions,
         'id': str(enrollment_course),
-        'name': "'Browser free enrollment " + marker + "'",
+        'name': "'开发环境入门'" if demo else "'Browser free enrollment " + marker + "'",
     }
     mysql(
         'INSERT INTO course(' + ','.join('`' + c + '`' for c in columns) + ') SELECT '
@@ -171,7 +172,7 @@ def main():
     expired_substitutions = {
         **substitutions,
         'id': str(expired_course),
-        'name': "'Browser expired " + marker + "'",
+        'name': "'Java 基础复习'" if demo else "'Browser expired " + marker + "'",
         'purchase_start_time': 'NOW()-INTERVAL 1 MONTH',
         'purchase_end_time': 'NOW()-INTERVAL 1 DAY',
     }
@@ -189,9 +190,9 @@ def main():
     # Retain a real catalogue on the expired course to exercise unavailable video
     # controls, rather than accidentally passing against an empty course outline.
     for i, name, kind, parent in [
-        (course + 32, 'Browser chapter', 1, 0),
-        (course + 33, 'Browser video', 2, course + 32),
-        (course + 34, 'Browser exam', 3, course + 32),
+        (course + 32, '课程导学' if demo else 'Browser chapter', 1, 0),
+        (course + 33, '视频讲解' if demo else 'Browser video', 2, course + 32),
+        (course + 34, '章节测验' if demo else 'Browser exam', 3, course + 32),
     ]:
         mysql(
             f"INSERT INTO course_catalogue(id,name,course_id,type,parent_catalogue_id,trailer,media_duration,c_index,dep_id,creater,updater) VALUES({i},'{name}',{expired_course},{kind},{parent},0,2,{1 if kind<3 else 2},0,{admin},{admin})",
@@ -219,9 +220,9 @@ def main():
         )
     # A legacy public row with a separate unpublished edit, isolated from the other browser flows.
     study_course = course + 40
-    study_name = 'Browser study information ' + marker
+    study_name = '项目需求分析' if demo else 'Browser study information ' + marker
     ranked_study_course = course + 39
-    ranked_study_name = 'Browser study reference ' + marker
+    ranked_study_name = '项目学习计划' if demo else 'Browser study reference ' + marker
     study_substitutions = {
         **free_substitutions,
         'id': str(study_course),
@@ -274,7 +275,7 @@ def main():
         legacy_trial_course + 1, legacy_trial_course + 2, legacy_trial_course + 3
     )
     legacy_trial_unavailable = legacy_trial_course + 4
-    legacy_trial_name = 'Browser legacy trials ' + marker
+    legacy_trial_name = 'Spring 应用导学' if demo else 'Browser legacy trials ' + marker
     legacy_trial_values = {
         **free_substitutions,
         'id': str(legacy_trial_course),
@@ -314,9 +315,9 @@ def main():
         exam=str(exam),
         objective=str(objective),
         subjective=str(subjective),
-        name='Browser course ' + marker,
+        name=course_name,
     )
-    fixture.update(classroom_fixture(course, admin))
+    fixture.update(classroom_fixture(course, admin, demo))
     (LOCAL / 'browser-fixture.json').write_text(json.dumps(fixture, indent=2))
     print('Fresh isolated browser fixtures created')
 

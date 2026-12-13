@@ -32,6 +32,7 @@ export const router = createRouter({
     { path: '/simulate-payment/:id', component: () => import('./views/SimulatorPayment.vue') },
     { path: '/exams', component: Exam },
     { path: '/operations', component: OperationsPanel },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('../../../packages/shared/src/NotFound.vue') },
   ],
 });
 
@@ -39,6 +40,7 @@ import { useSession } from '../../../packages/shared/src/session';
 router.beforeEach((to) => {
   if (
     !useSession().token &&
+    to.name !== 'not-found' &&
     !['/', '/login', '/register', '/recover-password', '/privacy'].includes(to.path) &&
     !to.path.startsWith('/courses/')
   )

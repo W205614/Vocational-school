@@ -109,7 +109,16 @@ test('classroom teaching isolates concurrent cohorts, orders and exam access', a
     expect((await api(other, 'POST', submissionPath, sample)).id).toBe(submitted.id);
     const review = staff + '/' + b.id + '/activities/' + homeworkB.id + '/submissions/' + submitted.id;
     expect(await requestStatus(teacher, 'PUT', review, { state: 'REVIEWED', score: 80, feedback: '越权' })).toBe(403);
-    await api(assistant, 'PUT', review, { state: 'REVIEWED', score: 80, feedback: '本班教师反馈' });
+    await assistant.getByRole('link', { name: b.name, exact: true }).click();
+    await assistant.getByRole('tab', { name: '教学安排' }).click();
+    await assistant.getByRole('button', { name: '作业 · 提交作品' }).click();
+    await assistant.getByRole('button', { name: '批改作业' }).click();
+    const dialog = assistant.getByRole('dialog', { name: '处理教学事务' });
+    await dialog.getByRole('spinbutton').fill('80');
+    await dialog.getByRole('textbox', { name: '评语' }).fill('本班教师反馈');
+    await dialog.getByRole('button', { name: '确认保存' }).click();
+    await expect(assistant.getByText('本班教师反馈 · 80 分', { exact: true })).toBeVisible();
+    await expect(assistant.getByRole('button', { name: '批改作业' })).toHaveCount(0);
     await api(assistant, 'POST', staff + '/' + b.id + '/activities/' + homeworkB.id + '/grades', { memberId: memberB.id });
 
     const question = await api(other, 'POST', learner + '/' + b.id + '/discussion', { title: '班级内问题', body: '问题说明' });

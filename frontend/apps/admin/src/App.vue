@@ -10,6 +10,7 @@ import { useOperations } from '../../../packages/shared/src/operations';
 import { useTask } from '../../../packages/shared/src/ui';
 import Status from '../../../packages/shared/src/Status.vue';
 import BrandLogo from '../../../packages/shared/src/BrandLogo.vue';
+import ClassroomArt from '../../../packages/shared/src/ClassroomArt.vue';
 import { resources } from './resources';
 import { teacherPages } from './router';
 const route = useRoute(),
@@ -78,10 +79,15 @@ const pageTitle = computed(
 <template>
   <el-config-provider :locale="zhCn"
     ><div v-if="!session.token || !session.admin" class="admin-login">
+      <div class="staff-intro">
+        <BrandLogo />
+        <ClassroomArt />
+        <p>班级教学与课程运营</p>
+        <span>安排课节、批改作品、解答问题，跟进学员进度。</span>
+      </div>
       <div class="card login">
-        <BrandLogo class="login-brand" />
-        <h1>职学堂管理中心</h1>
-        <p class="muted">让教学与管理，更有条理</p>
+        <h1>教学与管理工作台</h1>
+        <p class="muted">教师与管理员请使用教职员账号登录</p>
         <Status
           :busy="task.busy.value"
           :error="task.error.value || session.expiredMessage"
@@ -125,7 +131,7 @@ const pageTitle = computed(
             size="large"
             class="login-submit"
             :disabled="task.busy.value || !username || !password"
-            >登录管理端</el-button
+            >登录工作台</el-button
           ></el-form
         ><el-button text @click="showMfaSetup = !showMfaSetup">首次设置管理员验证器</el-button
         ><AdministratorMfaSetup
@@ -138,7 +144,7 @@ const pageTitle = computed(
     </div>
     <div v-else class="layout admin-shell">
       <aside class="sidebar admin-sidebar">
-        <RouterLink to="/" class="admin-brand"><BrandLogo /><small>教学管理平台</small></RouterLink>
+        <RouterLink to="/" class="admin-brand"><BrandLogo /><small>教学与管理工作台</small></RouterLink>
         <nav>
           <RouterLink v-if="session.role !== 3" to="/" exact-active-class="selected"
             >▦　数据看板</RouterLink
@@ -181,17 +187,17 @@ const pageTitle = computed(
       <main class="main admin-main">
         <header class="topbar">
           <div>
-            <small class="muted">职学堂 / 管理工作台</small>
+            <small class="muted">职学堂 / {{ session.role === 3 ? '教师工作台' : '管理工作台' }}</small>
             <p class="workspace-title">{{ pageTitle }}</p>
           </div>
           <div class="header-actions">
-            <span class="admin-role">{{ session.role === 3 ? '教师工作台' : '管理工作台' }}</span
-            ><el-button text @click="task.run(() => session.logout())">退出登录</el-button>
+            <el-button text @click="task.run(() => session.logout())">退出登录</el-button>
           </div>
         </header>
         <Status
           :error="task.error.value || session.expiredMessage"
-        /><EnvironmentBanner /><RouterView v-if="!teacherRestricted" :key="route.path" />
+        /><EnvironmentBanner />
+        <RouterView v-if="!teacherRestricted" :key="route.path === '/classrooms' ? route.fullPath : route.path" />
         <p v-else class="muted">正在打开教师工作台…</p>
       </main>
     </div></el-config-provider

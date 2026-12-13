@@ -302,10 +302,11 @@ onMounted(async () => {
 </script>
 <template>
   <section class="card teaching-page">
-    <h1>教学学情与答疑</h1>
-    <p>{{ session.role === 3
-      ? '处理答疑、阅卷和待反馈作品，查看所授课程的学习进度。'
-      : '处理待答问题和待评分答卷，查看课程学习进度。' }}</p>
+    <div class="section-heading">
+      <h1>教学学情与答疑</h1>
+      <RouterLink class="hero-cta" to="/classrooms">查看班级待办 →</RouterLink>
+    </div>
+    <p class="muted">下方列出课程待办。班级作业、班级考试和成绩发布请进入班级教务。</p>
     <Status :busy="task.busy.value" :error="task.error.value" :message="task.message.value" />
     <section aria-labelledby="teacher-tasks-heading">
       <div class="section-heading">
@@ -591,7 +592,8 @@ onMounted(async () => {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.queue-summary { margin-block: 1rem; }
+.queue-summary { margin-block: 1rem; gap: 1rem 2rem; }
+.queue-summary > div { flex: 1 1 12rem; }
 .queue-summary dd { margin: .25rem 0 0; }
 .queue-summary small { display: block; }
 </style>

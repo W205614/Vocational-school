@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import 'element-plus/es/components/message/style/css';
 import { downloadCsv, get, write } from '../../../../packages/shared/src/client';
 import { useSession } from '../../../../packages/shared/src/session';
 import { useTask } from '../../../../packages/shared/src/ui';
 import Status from '../../../../packages/shared/src/Status.vue';
 import EntityPicker from '../components/EntityPicker.vue';
+import { useClassroomDiscussion } from '../../../../packages/shared/src/classroomDiscussion';
 import {
   activityName, classStateName, classTime, gradeStateName, memberStateName,
   type Activity, type ActivityKind, type Classroom, type ClassState, type Discussion, type Duty,
@@ -28,6 +30,11 @@ const staffPath = '/teacher/learning-hub/classrooms';
 const session = useSession();
 const route = useRoute();
 const router = useRouter();
+// RouterView keys this page by fullPath. Keep every read and delayed action bound to its original room.
+const { classId } = route.query;
+const lifetime = new AbortController();
+const { signal } = lifetime;
+onBeforeUnmount(() => lifetime.abort());
 const task = useTask();
 const classes = ref<Classroom[]>([]);
 const staff = ref<Staff[]>([]);
@@ -39,7 +46,10 @@ const papers = ref<Paper[]>([]);
 const work = ref<Submission[]>([]);
 const versions = ref<Version[]>([]);
 const examQueue = ref<ExamQueue[]>([]);
-const discussion = ref<Discussion[]>([]);
+const discussion = useClassroomDiscussion(signal);
+const unanswered = ref(false);
+const questions = computed(() => discussion.questions.value.filter((question) =>
+  !unanswered.value || !question.replies.some((answer) => answer.staffReply)));
 const reports = ref<GradeReport[]>([]);
 const chosen = ref<Activity>();
 const editing = ref(false);
@@ -76,7 +86,7 @@ const activityForm = reactive({
   scheduledAt: '', closesAt: '', weight: 10, maxAttempts: 1, instructions: '',
 });
 const isAdmin = computed(() => session.role === 1);
-const room = computed(() => classes.value.find((item) => String(item.id) === route.query.classId));
+const room = computed(() => classes.value.find((item) => String(item.id) === classId));
 const canTeach = computed(() => isAdmin.value ||
   staff.value.some((item) => item.duty === 'TEACHER' && String(item.userId) === session.userId));
 const editable = computed(() => room.value && !['ARCHIVED', 'CANCELED'].includes(room.value.state));
@@ -95,7 +105,7 @@ const activityPath = (id: string) => path() + '/activities/' + id;
 const name = (member: string, user: string) => roster.value.find((item) => String(item.memberId) === String(member))?.name || user;
 
 async function refresh() {
-  classes.value = await get<Classroom[]>(isAdmin.value ? adminPath : staffPath);
+  classes.value = await get<Classroom[]>(isAdmin.value ? adminPath : staffPath, signal);
   if (room.value) await loadRoom();
 }
 
@@ -103,30 +113,33 @@ async function loadRoom() {
   const selected = room.value;
   if (!selected) return;
   [staff.value, roster.value, pending.value] = await Promise.all([
-    get<Staff[]>(path() + '/staff'), get<Roster[]>(path() + '/members'), get<Pending>(path() + '/pending'),
+    get<Staff[]>(path() + '/staff', signal), get<Roster[]>(path() + '/members', signal), get<Pending>(path() + '/pending', signal),
   ]);
-  if (tab.value === 'activities') await loadActivities();
-  if (tab.value === 'discussion') discussion.value = await get<Discussion[]>(path() + '/discussion');
-  if (tab.value === 'grades') reports.value = await get<GradeReport[]>(path() + '/grades');
+  if (tab.value === 'activities') {
+    await loadActivities();
+    if (chosen.value) {
+      const latest = activities.value.find((item) => item.id === chosen.value?.id);
+      chosen.value = undefined;
+      if (latest) await loadActivity(latest);
+    }
+  }
+  if (tab.value === 'discussion') await discussion.load(path());
+  if (tab.value === 'grades') reports.value = await get<GradeReport[]>(path() + '/grades', signal);
 }
 
 async function loadActivities() {
-  activities.value = await get<Activity[]>(path() + '/activities');
+  activities.value = await get<Activity[]>(path() + '/activities', signal);
   if (canTeach.value && editable.value) {
     const [paperOptions, courseSections] = await Promise.all([
-      get<Paper[]>(path() + '/papers'),
-      get<CourseSection[]>(path() + '/sections'),
+      get<Paper[]>(path() + '/papers', signal),
+      get<CourseSection[]>(path() + '/sections', signal),
     ]);
     papers.value = paperOptions;
     sections.value = courseSections;
   }
 }
 
-watch(() => [route.query.classId, route.query.tab], () => {
-  chosen.value = undefined;
-  arranging.value = false;
-  void task.run(refresh);
-}, { immediate: true });
+onMounted(() => void task.run(refresh));
 
 function edit(current?: Classroom) {
   editingId.value = current?.id;
@@ -143,10 +156,15 @@ async function saveRoom() {
   await task.run(async () => {
     const id = editingId.value;
     const saved = await write<Classroom>(id ? adminPath + '/' + id : adminPath, id ? 'PUT' : 'POST', { ...form });
+    if (signal.aborted) return;
     editing.value = false;
-    await router.push({ query: { classId: saved.id } });
-    await refresh();
-    task.message.value = '班级设置已保存';
+    if (String(saved.id) === classId) {
+      await refresh();
+      task.message.value = '班级设置已保存';
+    } else {
+      ElMessage.success('班级设置已保存');
+      await router.push({ query: { classId: saved.id } });
+    }
   });
 }
 
@@ -158,6 +176,7 @@ async function changeState(state: ClassState) {
     if (!result) return;
     cancellationReason = result.value;
   } else if (!(await ElMessageBox.confirm('确认' + label + '？', label).catch(() => undefined))) return;
+  if (signal.aborted) return;
   await task.run(async () => {
     await write(admin() + '/state', 'PUT', { state, reason: cancellationReason });
     await refresh();
@@ -169,7 +188,7 @@ async function setStaff(user: string, duty?: Duty) {
   if (!user) return;
   await task.run(async () => {
     await write(admin() + '/staff/' + user, 'PUT', { duty: duty ?? null });
-    staff.value = await get<Staff[]>(path() + '/staff');
+    staff.value = await get<Staff[]>(path() + '/staff', signal);
     staffUser.value = '';
     task.message.value = '教学人员授权已更新';
   });
@@ -191,8 +210,8 @@ async function copy() {
       sourceClassId: source.value,
       replacementPapers: Object.fromEntries(Object.entries(replacementPapers.value).filter(([, paper]) => paper)),
     });
-    source.value = '';
-    task.message.value = '教学安排已复制';
+    if (signal.aborted) return;
+    ElMessage.success('教学安排已复制');
     tab.value = 'activities';
   });
 }
@@ -203,7 +222,7 @@ async function selectSource() {
   if (!source.value) return;
   await task.run(async () => {
     const [items, paperOptions] = await Promise.all([
-      get<Activity[]>(staffPath + '/' + source.value + '/activities'), get<Paper[]>(path() + '/papers'),
+      get<Activity[]>(staffPath + '/' + source.value + '/activities', signal), get<Paper[]>(path() + '/papers', signal),
     ]);
     sourceExams.value = items.filter((item) => item.kind === 'EXAM');
     papers.value = paperOptions;
@@ -225,13 +244,12 @@ async function addActivity() {
   });
 }
 
-async function openActivity(item: Activity) {
-  await task.run(async () => {
-    chosen.value = item;
-    versions.value = await get<Version[]>(activityPath(item.id) + '/versions');
-    work.value = item.kind === 'ASSIGNMENT' ? await get<Submission[]>(activityPath(item.id) + '/submissions') : [];
-    examQueue.value = item.kind === 'EXAM' ? await get<ExamQueue[]>('/teacher/classroom-exams/' + item.id + '/attempts') : [];
-  });
+async function loadActivity(item: Activity) {
+  chosen.value = undefined;
+  versions.value = await get<Version[]>(activityPath(item.id) + '/versions', signal);
+  work.value = item.kind === 'ASSIGNMENT' ? await get<Submission[]>(activityPath(item.id) + '/submissions', signal) : [];
+  examQueue.value = item.kind === 'EXAM' ? await get<ExamQueue[]>('/teacher/classroom-exams/' + item.id + '/attempts', signal) : [];
+  chosen.value = item;
 }
 
 function openDialog(kind: typeof dialog.value, member = '') {
@@ -284,26 +302,25 @@ async function saveDialog() {
     }
     dialog.value = undefined;
     await loadRoom();
-    if (chosen.value) {
-      const latest = activities.value.find((item) => item.id === chosen.value?.id);
-      if (latest) await openActivity(latest);
-    }
     task.message.value = '操作已保存';
   });
 }
 
 async function reply() {
   await task.run(async () => {
-    await write(path() + '/discussion', 'POST', { parentId: replyTo.value, body: response.value });
+    const answer = await write<Discussion>(path() + '/discussion', 'POST', { parentId: replyTo.value, body: response.value });
+    discussion.posts.value.unshift(answer);
     response.value = '';
     replyTo.value = '';
-    discussion.value = await get<Discussion[]>(path() + '/discussion');
+    task.message.value = '回复已发送';
+    pending.value = await get<Pending>(path() + '/pending', signal);
   });
 }
 
 async function exportGrades() {
   await task.run(async () => {
     const blob = await downloadCsv(path() + '/grades/export');
+    if (signal.aborted) return;
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -315,7 +332,7 @@ async function exportGrades() {
 
 async function archive() {
   const confirmed = await ElMessageBox.confirm('结班会计算总评、发布待确认成绩并归档班级。', '确认结班').catch(() => undefined);
-  if (!confirmed) return;
+  if (!confirmed || signal.aborted) return;
   await task.run(async () => {
     await write(path() + '/archive', 'POST');
     await refresh();
@@ -325,21 +342,21 @@ async function archive() {
 </script>
 
 <template>
-  <section class="card">
+  <section class="card classroom-page">
     <div class="section-heading"><h2>班级教务</h2>
       <el-button v-if="isAdmin" type="primary" @click="edit()">新建班级</el-button>
     </div>
     <Status :busy="task.busy.value" :error="task.error.value" :message="task.message.value" />
     <div class="toolbar">
       <el-input v-model="search" aria-label="筛选班级" placeholder="班级名称或课程编号" clearable />
-      <el-button @click="task.run(refresh)">刷新</el-button>
+      <el-button :disabled="task.busy.value" @click="task.run(refresh)">刷新</el-button>
     </div>
     <div v-for="item in filtered" :key="item.id" class="toolbar">
-      <RouterLink :to="{ query: { classId: item.id } }">{{ item.name }}</RouterLink>
+      <RouterLink :to="{ query: { classId: item.id } }" :aria-current-value="item === room ? 'page' : 'false'">{{ item.name }}</RouterLink>
       <span>{{ classStateName[item.state] }}</span>
       <span class="muted">开课 {{ classTime(item.startsAt) }} · 余位 {{ item.remaining }}/{{ item.capacity }}</span>
     </div>
-    <p v-if="!filtered.length && !task.busy.value" class="muted">没有匹配的班级。</p>
+    <p v-if="!filtered.length && !task.busy.value && !task.error.value" class="muted">没有匹配的班级。</p>
     <template v-if="room">
       <div class="section-heading"><h3>{{ room.name }}</h3>
         <div class="toolbar" v-if="isAdmin && editable">
@@ -400,9 +417,9 @@ async function archive() {
         </el-tab-pane>
         <el-tab-pane label="教学安排" name="activities">
           <el-button v-if="canTeach && editable" type="primary" @click="arranging = true">新增教学安排</el-button>
-          <p v-if="!activities.length" class="muted">暂无教学安排。</p>
+          <p v-if="!activities.length && !task.busy.value && !task.error.value" class="muted">暂无教学安排。</p>
           <div v-for="item in activities" :key="item.id" class="toolbar">
-            <el-button @click="openActivity(item)">{{ activityName[item.kind] }} · {{ item.title }}</el-button>
+            <el-button class="activity-title" :disabled="task.busy.value" @click="task.run(() => loadActivity(item))">{{ activityName[item.kind] }} · {{ item.title }}</el-button>
             <span>{{ classTime(item.scheduledAt) }}<template v-if="item.closesAt"> 至 {{ classTime(item.closesAt) }} · {{ item.weight }}%</template></span>
           </div>
           <article v-if="chosen" class="section">
@@ -430,19 +447,24 @@ async function archive() {
           </article>
         </el-tab-pane>
         <el-tab-pane label="班级答疑" name="discussion">
-          <p v-if="!discussion.length" class="muted">暂无班级提问。</p>
-          <article v-for="item in discussion.filter(post => !post.parentId)" :key="item.id" class="section">
+          <el-checkbox v-model="unanswered">仅看待答疑</el-checkbox>
+          <p v-if="!questions.length && !task.busy.value && !task.error.value" class="muted">
+            {{ discussion.before.value ? '当前记录没有匹配的问题，请加载较早的答疑。' : unanswered ? '暂无待答疑问题。' : '暂无班级提问。' }}
+          </p>
+          <article v-for="item in questions" :key="item.id" class="section">
             <h4>{{ item.title }}</h4><p>{{ item.body }}</p>
-            <p v-for="answer in discussion.filter(post => String(post.parentId) === String(item.id)).reverse()" :key="answer.id">
+            <p v-for="answer in item.replies" :key="answer.id">
               {{ answer.staffReply ? '教学人员' : '学员' }} · {{ answer.body }}
             </p>
-            <el-button v-if="editable && replyTo !== item.id" text @click="replyTo = item.id">回复</el-button>
+            <el-button v-if="editable && replyTo !== item.id" text :disabled="task.busy.value" @click="replyTo = item.id; response = ''">回复</el-button>
             <el-form v-if="editable && replyTo === item.id" @submit.prevent="reply">
               <el-form-item label="回复内容"><el-input v-model="response" type="textarea" maxlength="8000" /></el-form-item>
-              <el-button type="primary" native-type="submit" :disabled="!response.trim()">发送</el-button>
+              <el-button type="primary" native-type="submit" :disabled="!response.trim()" :loading="task.busy.value">发送</el-button>
               <el-button @click="replyTo = ''">取消</el-button>
             </el-form>
           </article>
+          <el-button v-if="discussion.before.value" :disabled="task.busy.value"
+            @click="task.run(() => discussion.load(path(), discussion.before.value))">加载较早的答疑</el-button>
         </el-tab-pane>
         <el-tab-pane label="班级成绩" name="grades">
           <div v-if="canTeach" class="toolbar">

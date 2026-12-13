@@ -29,6 +29,7 @@ export const router = createRouter({
     { path: '/course-study-information', component: () => import('./views/CourseStudyInformation.vue') },
     { path: '/coupon-issue', component: CouponIssue },
     { path: '/operations', component: OperationsPanel },
+    { path: '/:pathMatch(.*)*', component: () => import('../../../packages/shared/src/NotFound.vue') },
   ],
 });
 

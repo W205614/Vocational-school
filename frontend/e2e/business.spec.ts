@@ -110,7 +110,7 @@ test('browser purchase, real local video, discussions, exam grading and targeted
       ['Browser objective ' + fixture.marker, 'Browser subjective ' + fixture.marker],
       true,
     );
-    await pick(admin, '选择评分教师', 'teacher acceptance', ['teacher acceptance'], true);
+    await pick(admin, '选择评分教师', '实训教师', ['实训教师'], true);
     await admin.getByRole('button', { name: '发布不可变试卷版本' }).click();
     await expect(admin.getByText('试卷版本已发布', { exact: true })).toBeVisible();
     await login(page, 'student', '/courses/' + fixture.course);

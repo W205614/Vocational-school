@@ -95,7 +95,7 @@ test('management login carries MFA code without creating a session on rejection'
   await page.locator('input[autocomplete="username"]').fill('fixture-admin');
   await page.locator('input[autocomplete="current-password"]').fill('fixture-password');
   await page.getByRole('textbox', { name: '管理员验证器验证码' }).fill('123456');
-  await page.getByRole('button', { name: '登录管理端', exact: true }).click();
+  await page.getByRole('button', { name: '登录工作台', exact: true }).click();
   await expect
     .poll(() => submitted)
     .toMatchObject({

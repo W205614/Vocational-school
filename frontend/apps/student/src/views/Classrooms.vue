@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, onBeforeUnmount, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { get, write, newKey } from '../../../../packages/shared/src/client';
 import { useOperations } from '../../../../packages/shared/src/operations';
 import { examStatus, useTask, type Row } from '../../../../packages/shared/src/ui';
 import Status from '../../../../packages/shared/src/Status.vue';
+import { useClassroomDiscussion } from '../../../../packages/shared/src/classroomDiscussion';
 import {
   classTime, activityName, memberStateName, gradeStateName,
   type Classroom, type Membership, type Activity, type Version,
@@ -16,15 +17,18 @@ interface Study extends Enrollment { activities: Activity[] }
 interface Attempt { id: string; memberId: string; status: string }
 
 const api = '/learning-hub/classrooms';
-const route = useRoute();
+// RouterView remounts for each membership, keeping drafts and pending responses in their original class.
+const { classId, memberId } = useRoute().query;
+const lifetime = new AbortController();
+const { signal } = lifetime;
+onBeforeUnmount(() => lifetime.abort());
 const router = useRouter();
 const task = useTask();
 const ops = useOperations();
 const enrollments = ref<Enrollment[]>([]);
 const study = ref<Study>();
 const grades = ref<GradeReport>();
-const discussion = ref<Discussion[]>([]);
-const older = ref(false);
+const discussion = useClassroomDiscussion(signal);
 const selected = ref<Activity>();
 const submissions = ref<Submission[]>([]);
 const versions = ref<Version[]>([]);
@@ -39,40 +43,35 @@ const requestKey = ref(newKey());
 const historic = ref<GradeItem>();
 const active = computed(() => study.value?.member.state === 'ACTIVE');
 const selectedClass = computed(() => enrollments.value.find((item) =>
-  String(item.classroom.id) === route.query.classId
-  && (route.query.memberId === undefined || String(item.member.id) === route.query.memberId)));
+  String(item.classroom.id) === classId
+  && (memberId === undefined || String(item.member.id) === memberId)));
 
 async function load() {
-  study.value = undefined;
-  grades.value = undefined;
-  historic.value = undefined;
-  selected.value = undefined;
-  discussion.value = [];
-  enrollments.value = await get<Enrollment[]>(api);
+  enrollments.value = await get<Enrollment[]>(api, signal);
   const item = selectedClass.value;
   if (!item) return;
   const path = api + '/' + item.classroom.id;
   if (!['HELD', 'RELEASED'].includes(item.member.state)) {
-    grades.value = await get<GradeReport>(path + '/members/' + item.member.id + '/grades');
+    grades.value = await get<GradeReport>(path + '/members/' + item.member.id + '/grades', signal);
   }
   if (item.member.state === 'ACTIVE' || item.member.state === 'COMPLETED') {
-    study.value = await get<Study>(path);
-    discussion.value = await get<Discussion[]>(path + '/discussion');
-    older.value = discussion.value.length === 100;
+    study.value = await get<Study>(path, signal);
+    await discussion.load(path);
   }
 }
 
-watch(() => route.query, () => void task.run(load), { immediate: true });
+onMounted(() => void task.run(load));
 
 async function open(activity: Activity) {
   if (!study.value) return;
   await task.run(async () => {
     const path = api + '/' + study.value!.classroom.id + '/activities/' + activity.id;
-    versions.value = await get<Version[]>(path + '/versions');
+    selected.value = undefined;
+    versions.value = await get<Version[]>(path + '/versions', signal);
     submissions.value = activity.kind === 'ASSIGNMENT'
-      ? await get<Submission[]>(path + '/submissions/' + study.value!.member.id) : [];
+      ? await get<Submission[]>(path + '/submissions/' + study.value!.member.id, signal) : [];
     attempts.value = activity.kind === 'EXAM'
-      ? await get<Attempt[]>('/classroom-exams/' + activity.id + '/attempts') : [];
+      ? await get<Attempt[]>('/classroom-exams/' + activity.id + '/attempts', signal) : [];
     description.value = '';
     workUrl.value = '';
     requestKey.value = newKey();
@@ -101,6 +100,7 @@ async function startExam() {
   if (!study.value || !selected.value) return;
   await task.run(async () => {
     const result = await ops.begin('exam', '开始班级考试', '/classroom-exams/' + selected.value!.id + '/attempts', undefined);
+    if (signal.aborted) return;
     if (result.status === 'SUCCEEDED') {
       const attempt = result.result as Row;
       await router.push({ path: '/exams', query: {
@@ -117,9 +117,9 @@ async function openHistory(item: GradeItem) {
   await task.run(async () => {
     const path = api + '/' + current.classroom.id + '/activities/' + item.activityId;
     submissions.value = item.kind === 'ASSIGNMENT'
-      ? await get<Submission[]>(path + '/submissions/' + current.member.id) : [];
+      ? await get<Submission[]>(path + '/submissions/' + current.member.id, signal) : [];
     attempts.value = item.kind === 'EXAM'
-      ? (await get<Attempt[]>('/classroom-exams/' + item.activityId + '/attempts'))
+      ? (await get<Attempt[]>('/classroom-exams/' + item.activityId + '/attempts', signal))
           .filter((attempt) => String(attempt.memberId) === String(current.member.id)) : [];
     historic.value = item;
   });
@@ -134,7 +134,7 @@ async function post() {
       sectionId: replyTo.value ? undefined : questionSection.value || undefined,
       body: body.value,
     });
-    discussion.value = [result, ...discussion.value];
+    discussion.posts.value.unshift(result);
     title.value = '';
     body.value = '';
     replyTo.value = undefined;
@@ -142,24 +142,16 @@ async function post() {
   });
 }
 
-async function more() {
-  const last = discussion.value.at(-1);
-  if (!study.value || !last) return;
-  await task.run(async () => {
-    const items = await get<Discussion[]>(api + '/' + study.value!.classroom.id + '/discussion?before=' + last.id);
-    discussion.value.push(...items);
-    older.value = items.length === 100;
-  });
-}
 </script>
 
 <template>
-  <main class="card">
+  <section class="card classroom-page">
     <div class="section-heading"><h2>我的班级</h2><RouterLink to="/">找课程</RouterLink></div>
     <Status :error="task.error.value" :busy="task.busy.value" :message="task.message.value" />
-    <p v-if="!enrollments.length && !task.busy.value">从课程详情选择开课班级，报名后在这里查看。</p>
+    <p v-if="!enrollments.length && !task.busy.value && !task.error.value">从课程详情选择开课班级，报名后在这里查看。</p>
     <div v-for="item in enrollments" :key="item.member.id" class="toolbar">
-      <RouterLink :to="{ path: '/classrooms', query: { classId: item.classroom.id, memberId: item.member.id } }">
+      <RouterLink :to="{ path: '/classrooms', query: { classId: item.classroom.id, memberId: item.member.id } }"
+        :aria-current-value="item === selectedClass ? 'page' : 'false'">
         {{ item.classroom.name }}
       </RouterLink>
       <span>{{ memberStateName[item.member.state] }}</span>
@@ -173,7 +165,7 @@ async function more() {
       <p v-if="!study.activities.length">暂未发布教学安排。</p>
       <div v-for="activity in study.activities" :key="activity.id" class="section">
         <div class="toolbar">
-          <el-button @click="open(activity)">{{ activityName[activity.kind] }} · {{ activity.title }}</el-button>
+          <el-button class="activity-title" :disabled="task.busy.value" @click="open(activity)">{{ activityName[activity.kind] }} · {{ activity.title }}</el-button>
           <span>{{ classTime(activity.scheduledAt) }}<template v-if="activity.closesAt"> 至 {{ classTime(activity.closesAt) }}</template></span>
           <RouterLink v-if="activity.kind === 'LESSON' && activity.sectionId"
             :to="{ path: '/courses/' + study.classroom.courseId, query: { sectionId: activity.sectionId } }">打开课节</RouterLink>
@@ -220,17 +212,18 @@ async function more() {
             </el-select>
           </el-form-item>
           <el-form-item :label="replyTo ? '回复内容' : '问题说明'"><el-input v-model="body" type="textarea" maxlength="8000" /></el-form-item>
-          <el-button type="primary" native-type="submit" :disabled="!body.trim()" :loading="task.busy.value">{{ replyTo ? '发送回复' : '提问' }}</el-button>
+          <el-button type="primary" native-type="submit" :disabled="!body.trim() || (!replyTo && !title.trim())" :loading="task.busy.value">{{ replyTo ? '发送回复' : '提问' }}</el-button>
           <el-button v-if="replyTo" @click="replyTo = undefined">取消回复</el-button>
         </el-form>
-        <article v-for="item in discussion.filter(post => !post.parentId)" :key="item.id" class="section">
+        <article v-for="item in discussion.questions.value" :key="item.id" class="section">
           <h4>{{ item.title }}</h4><p>{{ item.body }}</p><span class="muted">{{ classTime(item.postedAt) }}</span>
           <el-button v-if="active" text @click="replyTo = item.id">回复</el-button>
-          <p v-for="response in discussion.filter(post => String(post.parentId) === String(item.id)).reverse()" :key="response.id">
+          <p v-for="response in item.replies" :key="response.id">
             {{ response.staffReply ? '教学人员' : '学员' }} · {{ response.body }}
           </p>
         </article>
-        <el-button v-if="older" @click="more">较早的答疑</el-button>
+        <el-button v-if="discussion.before.value" :disabled="task.busy.value"
+          @click="task.run(() => discussion.load(api + '/' + study!.classroom.id, discussion.before.value))">加载较早的答疑</el-button>
       </section>
     </template>
 
@@ -263,5 +256,5 @@ async function more() {
         </div>
       </article>
     </section>
-  </main>
+  </section>
 </template>

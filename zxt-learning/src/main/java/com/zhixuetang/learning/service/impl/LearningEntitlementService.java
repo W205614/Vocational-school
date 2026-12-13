@@ -68,9 +68,10 @@ public class LearningEntitlementService {
     }
 
     @Transactional
-    public void revoke(OrderBasicDTO order) {
+    public List<Long> revoke(OrderBasicDTO order) {
         validate(order);
         var courses = new TreeSet<>(order.getCourseIds());
+        var uncovered = new ArrayList<Long>();
         for (long course : courses) lock(order.getUserId(), course);
         for (Long course : courses) {
             Long detail = order.getDetailIds().get(course);
@@ -86,8 +87,9 @@ public class LearningEntitlementService {
                     order.getOrderId(),
                     order.getUserId(),
                     course);
-            aggregate(order.getUserId(), course);
+            if (!aggregate(order.getUserId(), course)) uncovered.add(course);
         }
+        return uncovered;
     }
 
     private void validate(OrderBasicDTO order) {
@@ -195,14 +197,15 @@ public class LearningEntitlementService {
         return result;
     }
 
-    private void aggregate(long user, long course) {
+    /** Return the effective entitlement under the guard, without a second snapshot read. */
+    private boolean aggregate(long user, long course) {
         var rights = current(user, course);
         var lessons =
                 jdbc.queryForList(
                         "SELECT id,status,learned_sections FROM learning_lesson WHERE user_id=? AND course_id=? FOR UPDATE",
                         user,
                         course);
-        if (lessons.isEmpty()) return;
+        if (lessons.isEmpty()) return !rights.isEmpty();
         var lesson = lessons.getFirst();
         int status = ((Number) lesson.get("status")).intValue();
         if (rights.isEmpty()) {
@@ -215,7 +218,7 @@ public class LearningEntitlementService {
             jdbc.update(
                     "UPDATE learning_lesson SET status=3,expire_time=NULL WHERE id=?",
                     lesson.get("id"));
-            return;
+            return false;
         }
         LocalDateTime expiry = null;
         if (rights.stream().noneMatch(row -> row.get("expires_at") == null))
@@ -241,5 +244,6 @@ public class LearningEntitlementService {
                 status,
                 user,
                 course);
+        return true;
     }
 }

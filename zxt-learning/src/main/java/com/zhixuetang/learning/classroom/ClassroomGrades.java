@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,6 +37,7 @@ public class ClassroomGrades {
                          List<Item> items, Result result) {}
     private record Published(int score, String feedback) {}
     private record Candidate(GradeState state, Integer score, String feedback) {}
+    private record GradeKey(long member, long activity) {}
 
     private final Classrooms rooms;
     private final ClassroomActivities activities;
@@ -49,17 +51,29 @@ public class ClassroomGrades {
         if (member.userId() != user) throw new ForbiddenException("只能查看本人的成绩");
         if (member.state() == MemberState.HELD || member.state() == MemberState.RELEASED)
             throw new ConflictException("该报名尚未形成班籍");
-        return report(member, null, graded(id), true, Map.of());
+        return new Report(memberId, user, null, member.state(),
+                items(memberId, graded(id), marks(id, memberId), true), result(memberId));
     }
 
     @Transactional(readOnly = true)
     public List<Report> teaching(long id) {
-        rooms.staffAccess(id, false);
         var roster = rooms.roster(id);
+        if (roster.isEmpty()) return List.of();
         var graded = graded(id);
-        var results = examResults(graded);
-        return roster.stream().map(row -> report(rooms.member(id, row.memberId()), row.name(), graded, false, results))
-                .toList();
+        var marks = marks(id, null);
+        examResults(graded).forEach((activity, results) -> {
+            for (var exam : results)
+                marks.putIfAbsent(new GradeKey(exam.memberId(), activity), examCandidate(exam));
+        });
+        var totals = new HashMap<Long, Result>();
+        jdbc.query("""
+                SELECT member_id,total_percent,passed,finalized_at FROM teaching_class_result WHERE class_id=?
+                """, rs -> {
+            totals.put(rs.getLong("member_id"), new Result(rs.getBigDecimal("total_percent"),
+                    rs.getBoolean("passed"), rs.getObject("finalized_at", LocalDateTime.class)));
+        }, id);
+        return roster.stream().map(row -> new Report(row.memberId(), row.userId(), row.name(), row.state(),
+                items(row.memberId(), graded, marks, false), totals.get(row.memberId()))).toList();
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -178,20 +192,42 @@ public class ClassroomGrades {
         rooms.audit(room.id(), actor, member.userId(), "RESULT_FINALIZED", total.toPlainString());
     }
 
-    private Report report(Membership member, String name, List<Activity> graded, boolean own,
-                          Map<Long, List<ClassroomExamClient.ExamResult>> results) {
-        List<Item> items = graded.stream().map(activity -> {
-            Published grade = published(member.id(), activity.id());
-            if (grade != null) return new Item(activity.id(), activity.title(), activity.kind(), activity.weight(),
-                    GradeState.PUBLISHED, grade.score(), grade.feedback());
-            if (own && activity.kind() == Kind.EXAM)
-                return new Item(activity.id(), activity.title(), activity.kind(), activity.weight(),
-                        GradeState.IN_PROGRESS, null, null);
-            Candidate candidate = candidate(activity, member.id(), results);
-            return new Item(activity.id(), activity.title(), activity.kind(), activity.weight(), candidate.state(),
-                    own ? null : candidate.score(), own && candidate.state() != GradeState.NEEDS_REVISION ? null : candidate.feedback());
+    private Map<GradeKey, Candidate> marks(long id, Long member) {
+        var marks = new HashMap<GradeKey, Candidate>();
+        jdbc.query("""
+                SELECT s.member_id,s.activity_id,s.state,s.score,s.feedback FROM teaching_class_activity a
+                JOIN teaching_class_submission s ON s.activity_id=a.id
+                WHERE a.class_id=? AND (? IS NULL OR s.member_id=?) AND s.cleaned_at IS NULL
+                AND NOT EXISTS (SELECT 1 FROM teaching_class_submission newer
+                    WHERE newer.activity_id=s.activity_id AND newer.member_id=s.member_id
+                    AND newer.revision>s.revision AND newer.cleaned_at IS NULL)
+                """, rs -> {
+            marks.put(new GradeKey(rs.getLong("member_id"), rs.getLong("activity_id")),
+                    assignmentCandidate(ReviewState.valueOf(rs.getString("state")),
+                            rs.getObject("score", Integer.class), rs.getString("feedback")));
+        }, id, member, member);
+        // Published marks, including corrections, supersede the latest submission or exam.
+        jdbc.query("""
+                SELECT g.member_id,g.activity_id,g.score,g.feedback FROM teaching_class_member m
+                JOIN teaching_class_grade g ON g.member_id=m.id
+                WHERE m.class_id=? AND (? IS NULL OR m.id=?)
+                """, rs -> {
+            marks.put(new GradeKey(rs.getLong("member_id"), rs.getLong("activity_id")),
+                    new Candidate(GradeState.PUBLISHED, rs.getInt("score"), rs.getString("feedback")));
+        }, id, member, member);
+        return marks;
+    }
+
+    private List<Item> items(long member, List<Activity> graded, Map<GradeKey, Candidate> marks, boolean own) {
+        return graded.stream().map(activity -> {
+            Candidate mark = marks.get(new GradeKey(member, activity.id()));
+            if (mark == null) mark = new Candidate(own && activity.kind() == Kind.EXAM
+                    ? GradeState.IN_PROGRESS : GradeState.NOT_SUBMITTED, null, null);
+            boolean visible = !own || mark.state() == GradeState.PUBLISHED;
+            return new Item(activity.id(), activity.title(), activity.kind(), activity.weight(), mark.state(),
+                    visible ? mark.score() : null,
+                    visible || mark.state() == GradeState.NEEDS_REVISION ? mark.feedback() : null);
         }).toList();
-        return new Report(member.id(), member.userId(), name, member.state(), items, result(member.id()));
     }
 
     private Candidate candidate(Activity activity, long member,
@@ -200,18 +236,25 @@ public class ClassroomGrades {
             var exam = results.getOrDefault(activity.id(), List.of()).stream()
                     .filter(item -> item.memberId() == member).findFirst();
             if (exam.isEmpty()) return new Candidate(GradeState.NOT_SUBMITTED, null, null);
-            var item = exam.get();
-            if (item.pending()) return new Candidate(GradeState.PENDING_REVIEW, null, null);
-            if (item.bestPercent() == null) return new Candidate(GradeState.IN_PROGRESS, null, null);
-            return new Candidate(GradeState.READY, item.bestPercent(), null);
+            return examCandidate(exam.get());
         }
         var submissions = activities.submissions(activity.id(), member);
         if (submissions.isEmpty()) return new Candidate(GradeState.NOT_SUBMITTED, null, null);
         var work = submissions.getFirst();
-        return switch (work.state()) {
+        return assignmentCandidate(work.state(), work.score(), work.feedback());
+    }
+
+    private static Candidate examCandidate(ClassroomExamClient.ExamResult item) {
+        if (item.pending()) return new Candidate(GradeState.PENDING_REVIEW, null, null);
+        if (item.bestPercent() == null) return new Candidate(GradeState.IN_PROGRESS, null, null);
+        return new Candidate(GradeState.READY, item.bestPercent(), null);
+    }
+
+    private static Candidate assignmentCandidate(ReviewState state, Integer score, String feedback) {
+        return switch (state) {
             case SUBMITTED -> new Candidate(GradeState.PENDING_REVIEW, null, null);
-            case NEEDS_REVISION -> new Candidate(GradeState.NEEDS_REVISION, null, work.feedback());
-            case REVIEWED -> new Candidate(GradeState.READY, work.score(), work.feedback());
+            case NEEDS_REVISION -> new Candidate(GradeState.NEEDS_REVISION, null, feedback);
+            case REVIEWED -> new Candidate(GradeState.READY, score, feedback);
         };
     }
 
@@ -234,7 +277,7 @@ public class ClassroomGrades {
     }
 
     private Map<Long, List<ClassroomExamClient.ExamResult>> examResults(List<Activity> graded) {
-        var result = new java.util.HashMap<Long, List<ClassroomExamClient.ExamResult>>();
+        var result = new HashMap<Long, List<ClassroomExamClient.ExamResult>>();
         for (Activity item : graded)
             if (item.kind() == Kind.EXAM) result.put(item.id(), exams.results(item.id()));
         return result;

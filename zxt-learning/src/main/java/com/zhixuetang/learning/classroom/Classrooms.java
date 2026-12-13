@@ -261,6 +261,20 @@ public class Classrooms {
     }
 
     @Transactional
+    public void releaseDirectEnrollment(long user, long course, long order) {
+        // The refund already holds the entitlement guard. A current read sees any enrollment
+        // or transfer that committed while the refund waited for that guard.
+        var members = jdbc.query("""
+                SELECT * FROM teaching_class_member WHERE user_id=? AND active_course_id=?
+                AND state='ACTIVE' AND source_order_id IS NULL FOR UPDATE
+                """, Classrooms::membership, user, course);
+        for (var member : members) {
+            changeMember(member.id(), MemberState.REFUNDED);
+            audit(member.classId(), null, user, "MEMBER_REFUNDED", Long.toString(order));
+        }
+    }
+
+    @Transactional
     public void releaseOrder(long order) {
         var rows = jdbc.query("SELECT * FROM teaching_class_member WHERE order_id=?", Classrooms::membership, order);
         if (rows.isEmpty()) return;
@@ -421,7 +435,10 @@ public class Classrooms {
     }
 
     private void changeMember(long id, MemberState state) {
-        jdbc.update("UPDATE teaching_class_member SET state=?,ended_at=NOW(3) WHERE id=?", state.name(), id);
+        if (jdbc.update("""
+                UPDATE teaching_class_member SET state=?,ended_at=NOW(3) WHERE id=? AND state IN ('ACTIVE','HELD')
+                """, state.name(), id) == 0)
+            throw new ConflictException("班籍已变化，请刷新");
     }
 
     private void enrollable(Classroom room, boolean administrative) {

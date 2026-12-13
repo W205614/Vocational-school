@@ -72,8 +72,7 @@ public class LessonChangeListener {
                     classrooms.settleOrder(order.getOrderId(), order.getUserId(), order.getCourseIds(), false);
                     entitlements.grant(order, metadata);
                     if (!revoked.isEmpty()) {
-                        classrooms.settleOrder(order.getOrderId(), order.getUserId(), revoked, true);
-                        entitlements.revoke(
+                        refund(
                                 OrderBasicDTO.builder()
                                         .orderId(order.getOrderId())
                                         .userId(order.getUserId())
@@ -96,10 +95,14 @@ public class LessonChangeListener {
         inbox.once(
                 "lesson.refund",
                 raw.getMessageProperties().getMessageId(),
-                () -> {
-                    classrooms.settleOrder(order.getOrderId(), order.getUserId(), order.getCourseIds(), true);
-                    entitlements.revoke(order);
-                });
+                () -> refund(order));
+    }
+
+    private void refund(OrderBasicDTO order) {
+        classrooms.settleOrder(order.getOrderId(), order.getUserId(), order.getCourseIds(), true);
+        for (long course : entitlements.revoke(order)) {
+            classrooms.releaseDirectEnrollment(order.getUserId(), course, order.getOrderId());
+        }
     }
 
     @RabbitListener(bindings = @QueueBinding(

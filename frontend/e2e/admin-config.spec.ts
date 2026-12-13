@@ -205,11 +205,11 @@ test('managed draft keeps closed enrollment and persists cover, syllabus, media,
   );
   await page.getByRole('button', { name: '关联题目', exact: true }).click();
   await expect(page.getByText('考试题目关联已保存', { exact: true })).toBeVisible();
-  await pick(page, '选择授课教师', 'teacher acceptance', ['teacher acceptance'], true);
+  await pick(page, '选择授课教师', '实训教师', ['实训教师'], true);
   await page.getByRole('button', { name: '保存授课教师', exact: true }).click();
   await expect(page.getByText('授课教师已保存', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByText('teacher acceptance', { exact: true })).toBeVisible();
+  await expect(page.getByText('实训教师', { exact: true })).toBeVisible();
   await option(page, '选择关联考试小节', 'UX chapter / UX exam');
   await expect(
     page.getByText('Browser objective ' + fixture.marker, { exact: true }),

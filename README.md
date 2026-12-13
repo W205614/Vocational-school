@@ -1,24 +1,24 @@
-# 职学堂 · 职业教育在线学习平台
+# 职学堂 · 职业教育在线学习与班级教学平台
 
-职学堂是基于 Java 21 / Spring Boot 4 和 Vue 3 的在线学习平台，提供学生门户、教师与管理工作台，串联 **选课 → 购买 → 学习 → 考试 → 错题复习 → 积分激励**。
+学生可以自主选课、观看视频、参加考试和复习错题，也可以加入班级，按教学安排提交作品、向老师提问并根据反馈修改。教师在工作台处理作业、答疑和阅卷，管理员负责开班、分配教职员和管理课程交易。
+
+职学堂采用 Java 21、Spring Boot 4 和 Vue 3，适合本机学习与演示。新环境使用合成课程和账号，支付与短信默认在本地模拟。
 
 [获取源码预览](#获取方式与发布状态) · [首次部署](#全新环境准备) · [登录体验](#首次登录与体验) · [已有环境启动](#已有环境启动) · [源码导航](#源码导航)
 
 ## 学生门户实拍
 
-从学生门户进入课程目录、学习计划和错题复习。下图采集于 2026-11-07 的独立合成环境，页面中的部分内容是界面示例。[更多界面](#界面预览) · [截图来源和范围](docs/assets/20261107/README.md)
+从首页搜索课程，按难度、预计学习时长和试看条件筛选。登录后可直接进入学习中心、班级和实操作业。[更多界面](#界面预览) · [截图来源和范围](docs/assets/20261213/README.md)
 
-![职学堂学生门户桌面截图，展示课程目录、学习计划和错题复习入口](docs/assets/20261107/portal-1440.png)
+![职学堂学生门户，展示课程搜索、筛选和我的班级入口](docs/assets/20261213/portal-1440.png)
 
 当前品牌为 **职学堂 / Zhixuetang**，业务模块使用 `zxt-` 前缀和 `com.zhixuetang` 包名。历史交付记录保留当时的名称、素材来源、截图及验证范围。
-
-适合本地体验在线教育业务、学习 Java 多模块架构与前后端协作。默认部署使用合成演示数据，支付与短信为本地模拟。
 
 生产接入提供支付宝、阿里云短信、腾讯 COS 适配，以及安全试看、跨域隐私任务、首次配置和验收工具。真实供应商、云环境、容量与容灾仍待验收；软件交付状态、本地验证范围及接入顺序见[生产就绪说明](docs/production-readiness.md)。
 
 项目按需维护，日常改动合入 `dev`。参与开发见[贡献指南](CONTRIBUTING.md)，安全问题报告见[安全政策](SECURITY.md)。
 
-最新源码预览为 [v0.1.0-preview.10](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.10)。本版提供可本机构建的 MySQL 和 Elasticsearch 安全补丁镜像，并更新网页端的 Nginx。修复范围和剩余发现见 [preview.10 版本说明](docs/releases/v0.1.0-preview.10.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
+最新源码预览为 [v0.1.0-preview.11](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.11)。本版更新学生门户、教师与管理工作台，修复切班、作业批改、答疑和退款后的班籍处理。使用范围与验证入口见 [preview.11 版本说明](docs/releases/v0.1.0-preview.11.md)。`dev` 用于跟进开发，`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 多班级的开课配置、教师与助教职责、学员转班和结班规则见[班级教务](docs/classroom-teaching.md)。
 
@@ -49,7 +49,7 @@
 本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
 
 ```powershell
-git clone --branch v0.1.0-preview.10 https://github.com/W205614/Vocational-school.git
+git clone --branch v0.1.0-preview.11 https://github.com/W205614/Vocational-school.git
 cd Vocational-school
 python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci
@@ -183,20 +183,21 @@ preview.6 的隔离回归覆盖同一课程的两期班、教职员授权、报�
 
 完成本地部署后，可在[学生门户](http://127.0.0.1:24500/)查看选课与学习页面，在[管理工作台](http://127.0.0.1:24501/)查看教学与管理页面。
 
-以下为 2026-11-07 从独立合成环境实际拍摄的匿名页面，候选源码为 `7db0b79`。门户中的功能片段标注为“界面示例”；[截图说明](docs/assets/20261107/README.md)记录实际版本、拍摄时间、检查范围和校验值。
+下图来自独立合成环境。[截图说明](docs/assets/20261213/README.md)记录数据范围、视口和拍摄方式。
 
-**管理端 · 登录入口**
+**教师工作台 · 按课程处理教学待办，按班级跟进作业与成绩**
 
-![职学堂管理端桌面登录截图](docs/assets/20261107/admin-login-1440.png)
+![教师工作台](docs/assets/20261213/teacher-1440.png)
 
 <details>
-<summary>查看移动端：学生门户与管理登录</summary>
+<summary>查看移动端的课程、学习中心和管理工作台</summary>
 
 <p>
-  <img src="docs/assets/20261107/portal-390.png" alt="职学堂学生门户移动端截图" width="300">
-  <img src="docs/assets/20261107/admin-login-390.png" alt="职学堂管理端移动登录截图" width="300">
+  <img src="docs/assets/20261213/portal-390.png" alt="移动端课程搜索" width="260">
+  <img src="docs/assets/20261213/student-390.png" alt="学习中心的班级任务和实操作业" width="260">
+  <img src="docs/assets/20261213/admin-390.png" alt="管理工作台的班级与交易概览" width="260">
 </p>
 
 </details>
 
-[2026-10-16 界面截图](deploy/compact/reports/assets/20261016/)作为历史记录保留，包含当时的品牌与合成演示数据；不代表本轮页面或验证结果。
+[2026-11-07 品牌截图](docs/assets/20261107/README.md)和[2026-10-16 界面截图](deploy/compact/reports/assets/20261016/)作为历史记录保留，包含当时的品牌与合成演示数据；不代表本轮页面或验证结果。

@@ -751,7 +751,9 @@ def initialize(clone=None, migrate_schema=True):
 
         runpy.run_path(str(ACC / 'seed_accounts.py'), run_name='__main__')
         mysql((SOURCE / 'demo.sql').read_text(encoding='utf8'))
-        runpy.run_path(str(ACC / 'browser_fixture.py'), run_name='__main__')
+        from browser_fixture import main as seed_courses
+
+        seed_courses(demo=True)
     state.write_text(
         json.dumps({'phase': 'COMPLETE', 'clone': str(clone) if clone else None}),
         encoding='utf8',

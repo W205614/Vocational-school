@@ -14,7 +14,7 @@ export async function signIn(page: Page, role: string) {
   await page.locator('input[autocomplete="username"]').fill(accounts[role].username);
   await page.locator('input[autocomplete="current-password"]').fill(accounts[role].password);
   await page
-    .getByRole('button', { name: student ? '登录' : '登录管理端', exact: true })
+    .getByRole('button', { name: student ? '登录' : '登录工作台', exact: true })
     .click();
   await expect(page.locator('.sidebar')).toBeVisible();
 }

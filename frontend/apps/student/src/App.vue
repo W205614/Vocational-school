@@ -20,7 +20,7 @@ const links = [
   ['/favorites', '我的收藏'],
   ['/notes', '私人笔记'],
   ['/exams', '课程考试'],
-  ['/classrooms', '我的班级'],
+  ['/practice', '实操作业'],
   ['/review', '错题复习'],
   ['/coupons', '优惠券'],
   ['/orders', '我的订单'],
@@ -65,9 +65,10 @@ onMounted(welcome);
       <header class="student-header">
         <div class="header-inner">
           <RouterLink to="/" class="brand"><BrandLogo /></RouterLink>
-          <nav class="primary-nav">
+          <nav class="primary-nav" aria-label="主导航">
             <RouterLink to="/" exact-active-class="active">课程中心</RouterLink
-            ><RouterLink to="/learning" active-class="active">学习中心</RouterLink>
+            ><RouterLink to="/learning" active-class="active">学习中心</RouterLink
+            ><RouterLink to="/classrooms" active-class="active">我的班级</RouterLink>
           </nav>
           <div v-if="session.token" class="header-actions">
             <RouterLink to="/cart">购物车</RouterLink
@@ -107,13 +108,14 @@ onMounted(welcome);
       <main class="main student-main" :class="{ 'personal-main': personal }">
         <Status
           :error="route.path === '/login' ? undefined : task.error.value || session.expiredMessage"
-        /><EnvironmentBanner v-if="route.path !== '/'" /><RouterView /><EnvironmentBanner
-          v-if="route.path === '/'"
         />
+        <EnvironmentBanner v-if="route.path !== '/'" />
+        <RouterView :key="route.path === '/classrooms' ? route.fullPath : undefined" />
+        <EnvironmentBanner v-if="route.path === '/'" />
       </main>
       <footer class="student-footer">
-        <strong>职学堂</strong><span>学好一门课，完成一个目标</span
-        ><RouterLink to="/learning">继续学习 →</RouterLink>
+        <strong>职学堂</strong><span>职业技能学习与班级教学</span>
+        <RouterLink to="/privacy">隐私与个人信息</RouterLink>
       </footer>
     </div></el-config-provider
   >

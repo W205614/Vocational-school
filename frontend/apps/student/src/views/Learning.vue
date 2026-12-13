@@ -75,7 +75,7 @@ onMounted(load);
     <div class="section-heading">
       <div>
         <h1>我的学习</h1>
-        <p>从上次停下的地方，继续向前。</p>
+        <p>继续课程、提交作品，查看班级安排。</p>
       </div>
       <RouterLink to="/">发现更多课程 →</RouterLink>
     </div>
@@ -101,6 +101,16 @@ onMounted(load);
         <RouterLink :to="{ path: '/review', query: {
           attemptId: overview.pendingReview.attemptId, questionId: overview.pendingReview.questionId
         } }">打开建议复习的错题 →</RouterLink>
+      </article>
+      <article class="card">
+        <h2>班级任务</h2>
+        <p>查看课节日程、待交作业、班级考试和成绩。</p>
+        <RouterLink to="/classrooms">进入我的班级 →</RouterLink>
+      </article>
+      <article class="card">
+        <h2>课程实操</h2>
+        <p>查看作品要求，提交练习或按教师反馈修改。</p>
+        <RouterLink to="/practice">实操作业 →</RouterLink>
       </article>
     </section>
     <div class="study-summary">
@@ -128,7 +138,6 @@ onMounted(load);
     <div class="study-shortcuts">
       <RouterLink to="/notes">私人笔记 →</RouterLink
       ><RouterLink to="/review">错题复习 →</RouterLink>
-      <RouterLink to="/practice">实操作业 →</RouterLink>
       <div aria-label="互动通知提醒">
         <RouterLink to="/messages">回复与通知 →</RouterLink
         ><small v-if="!repliesUnavailable">未读互动通知 {{ overview.unreadReplies }} 条</small
@@ -218,6 +227,16 @@ onMounted(load);
 .learning-actions:not(:empty) {
   margin-block: 0.75rem;
 }
+.learning-actions article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  padding: 20px;
+}
+.learning-actions h2 { font-size: 20px; margin-bottom: 0; }
+.learning-actions p { color: var(--quiet); overflow-wrap: anywhere; }
+.learning-actions a { margin-top: auto; }
 .study-shortcuts small,
 .study-summary [aria-label='考试提醒'] > small {
   display: block;

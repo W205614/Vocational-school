@@ -3,18 +3,23 @@ package com.zhixuetang.learning.classroom;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.zhixuetang.api.client.course.CourseClient;
 import com.zhixuetang.api.client.learning.ClassroomExamClient;
+import com.zhixuetang.api.client.trade.TradeClient;
 import com.zhixuetang.api.client.user.UserClient;
 import com.zhixuetang.api.dto.course.CourseFullInfoDTO;
 import com.zhixuetang.api.dto.course.CourseSimpleInfoDTO;
 import com.zhixuetang.api.dto.trade.OrderBasicDTO;
 import com.zhixuetang.api.dto.user.UserDTO;
+import com.zhixuetang.common.autoconfigure.reliability.InboxStore;
 import com.zhixuetang.common.autoconfigure.reliability.OutboxStore;
 import com.zhixuetang.common.exceptions.ConflictException;
 import com.zhixuetang.common.exceptions.ForbiddenException;
 import com.zhixuetang.common.utils.UserContext;
+import com.zhixuetang.learning.mq.LessonChangeListener;
 import com.zhixuetang.learning.service.impl.LearningEntitlementService;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -44,6 +49,7 @@ class ClassroomTeachingDatabaseTest {
     private ClassroomActivities activities;
     private ClassroomGrades grades;
     private LearningEntitlementService entitlements;
+    private LessonChangeListener listener;
     private CourseSimpleInfoDTO metadata;
     private LocalDateTime now;
     private long course, admin, teacher, assistant, student, second;
@@ -61,6 +67,7 @@ class ClassroomTeachingDatabaseTest {
         var exams = mock(ClassroomExamClient.class);
         entitlements = new LearningEntitlementService(jdbc);
         rooms = new Classrooms(jdbc, entitlements, courses, users);
+        listener = new LessonChangeListener(entitlements, new InboxStore(jdbc, tx), mock(TradeClient.class), rooms);
         activities = new ClassroomActivities(rooms, jdbc, courses, exams, entitlements,
                 new OutboxStore(jdbc, JsonMapper.builder().build()));
         grades = new ClassroomGrades(rooms, activities, exams, jdbc);
@@ -123,6 +130,54 @@ class ClassroomTeachingDatabaseTest {
     }
 
     @Test
+    void directEnrollmentSurvivesPartialRefundThenReleasesTransferredSeatOnce() {
+        var first = open("原班", 1);
+        var next = open("转入班", 1);
+        var one = order(student, IdWorker.getId(), IdWorker.getId());
+        var two = order(student, IdWorker.getId(), IdWorker.getId());
+        listener.listenLessonPay(one, message());
+        listener.listenLessonPay(two, message());
+        var original = as(student, 2, () -> rooms.enroll(first.id(), student, false, null));
+        listener.listenLessonRefund(one, message());
+        assertEquals(original.id(), as(student, 2, () -> activities.study(first.id())).member().id());
+        assertEquals(0, rooms.get(first.id()).remaining());
+        as(admin, 1, () -> { rooms.move(first.id(), original.id(), next.id(), "转班"); return null; });
+        var transferred = rooms.currentMember(course, student);
+        var event = message();
+        listener.listenLessonRefund(two, event);
+        listener.listenLessonRefund(two, event);
+        listener.listenLessonRefund(two, message());
+        listener.listenLessonPay(two, message());
+        assertNull(entitlements.findAvailableReadOnly(student, course));
+        assertEquals(MemberState.TRANSFERRED, rooms.member(first.id(), original.id()).state());
+        assertEquals(MemberState.REFUNDED, rooms.member(next.id(), transferred.id()).state());
+        assertEquals(1, rooms.get(next.id()).remaining());
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM teaching_class_event
+                WHERE class_id=? AND student_id=? AND event_type='MEMBER_REFUNDED'
+                """, Integer.class, next.id(), student));
+    }
+
+    @Test
+    void refundBeforeGrantDoesNotRemoveAnUnrelatedSeatOrRestoreARevokedRight() {
+        var room = open("补录班", 2);
+        var active = order(student, IdWorker.getId(), IdWorker.getId());
+        var delayed = order(student, IdWorker.getId(), IdWorker.getId());
+        listener.listenLessonPay(active, message());
+        var enrolled = as(admin, 1, () -> rooms.enroll(room.id(), student, true, "补录已有权益学生"));
+        long heldOrder = IdWorker.getId();
+        as(second, 2, () -> { rooms.reserve(room.id(), course, second, heldOrder); return null; });
+        listener.listenLessonRefund(delayed, message());
+        listener.listenLessonPay(delayed, message());
+        assertEquals(MemberState.ACTIVE, rooms.member(room.id(), enrolled.id()).state());
+        listener.listenLessonRefund(active, message());
+        assertEquals(MemberState.REFUNDED, rooms.member(room.id(), enrolled.id()).state());
+        listener.listenLessonRefund(order(second, IdWorker.getId(), IdWorker.getId()), message());
+        assertEquals(MemberState.HELD, rooms.currentMember(course, second).state());
+        assertEquals(1, rooms.get(room.id()).remaining());
+    }
+
+    @Test
     void appliesIndividualDeadlineAndRestrictsAssistantToReview() {
         var first = open("一期", 2);
         var next = open("二期", 2);
@@ -161,6 +216,42 @@ class ClassroomTeachingDatabaseTest {
     }
 
     @Test
+    void reportsUseLatestWorkAndOnlyExposePublishedMarksToStudents() {
+        var room = open("作业与成绩", 2);
+        carryRights(student);
+        carryRights(second);
+        var member = as(student, 2, () -> rooms.enroll(room.id(), student, false, null));
+        var other = as(second, 2, () -> rooms.enroll(room.id(), second, false, null));
+        var assignment = form(room.id(), now.plusMinutes(30));
+        var original = as(student, 2, () -> activities.submit(room.id(), assignment.id(),
+                new Submit(UUID.randomUUID(), 1, "初稿", null)));
+        as(teacher, 3, () -> activities.review(room.id(), assignment.id(), original.id(),
+                new Review(ReviewState.NEEDS_REVISION, null, "补充说明")));
+        assertEquals("补充说明", as(student, 2, () -> grades.own(room.id(), member.id())).items().getFirst().feedback());
+        var revision = as(student, 2, () -> activities.submit(room.id(), assignment.id(),
+                new Submit(UUID.randomUUID(), 1, "修订版", null)));
+        as(teacher, 3, () -> activities.review(room.id(), assignment.id(), revision.id(),
+                new Review(ReviewState.REVIEWED, 90, "初评意见")));
+        var reports = as(teacher, 3, () -> grades.teaching(room.id()));
+        assertEquals(List.of(member.id(), other.id()), reports.stream().map(Report::memberId).toList());
+        assertEquals(90, reports.getFirst().items().getFirst().score());
+        assertEquals(GradeState.NOT_SUBMITTED, reports.getLast().items().getFirst().state());
+        var hidden = as(student, 2, () -> grades.own(room.id(), member.id())).items().getFirst();
+        assertNull(hidden.score());
+        assertNull(hidden.feedback());
+        assertThrows(ForbiddenException.class, () -> as(second, 2, () -> grades.own(room.id(), member.id())));
+        as(teacher, 3, () -> {
+            grades.publish(room.id(), assignment.id(), new Publication(member.id(), "发布意见"));
+            return null;
+        });
+        var published = as(student, 2, () -> grades.own(room.id(), member.id())).items().getFirst();
+        assertEquals(GradeState.PUBLISHED, published.state());
+        assertEquals(90, published.score());
+        assertEquals("发布意见", published.feedback());
+        assertEquals(published, as(teacher, 3, () -> grades.teaching(room.id())).getFirst().items().getFirst());
+    }
+
+    @Test
     void archivesMissingWorkAndRecordsPostArchiveGradeCorrection() {
         var room = open("待结班", 1);
         carryRights(student);
@@ -178,6 +269,9 @@ class ClassroomTeachingDatabaseTest {
         var report = as(student, 2, () -> grades.own(room.id(), member.id()));
         assertTrue(report.result().passed());
         assertEquals(82, report.result().totalPercent().intValue());
+        var teacherReport = as(teacher, 3, () -> grades.teaching(room.id())).getFirst();
+        assertEquals(report.result(), teacherReport.result());
+        assertEquals(report.items(), teacherReport.items());
         assertEquals(0, jdbc.queryForObject("""
                 SELECT old_score FROM teaching_class_grade_history WHERE member_id=? AND activity_id=?
                 """, Integer.class, member.id(), assignment.id()));
@@ -211,6 +305,12 @@ class ClassroomTeachingDatabaseTest {
             rooms.assign(room.id(), assistant, Duty.ASSISTANT);
             return rooms.changeState(room.id(), State.OPEN, null);
         });
+    }
+
+    private static Message message() {
+        var properties = new MessageProperties();
+        properties.setMessageId(UUID.randomUUID().toString());
+        return new Message(new byte[0], properties);
     }
 
     private void carryRights(long learner) {

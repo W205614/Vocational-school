@@ -10,11 +10,11 @@ else:
     accounts = {}
     for index, (label, name, kind, role) in enumerate(
         [
-            ('student', 'student acceptance', 2, 2),
-            ('admin', 'admin acceptance', 1, 1),
-            ('teacher', 'teacher acceptance', 3, 3),
-            ('classroom_student', 'Cohort learner', 2, 2),
-            ('classroom_teacher', 'Cohort instructor', 3, 3),
+            ('student', '示例学员', 2, 2),
+            ('admin', '教学管理员', 1, 1),
+            ('teacher', '实训教师', 3, 3),
+            ('classroom_student', '同班学员', 2, 2),
+            ('classroom_teacher', '班级教师', 3, 3),
         ]
     ):
         uid = 800000000000000001 + index

@@ -1,10 +1,34 @@
 import { accounts, fixture, login } from './helpers';
 import { test, expect } from '@playwright/test';
+test('unknown pages offer a working route home on both portals', async ({ page }, info) => {
+  const student = info.project.name === 'student';
+  if (!student) await login(page, 'admin');
+  await page.goto('/unavailable-page');
+  await expect(page.getByRole('heading', { name: '找不到这个页面' })).toBeVisible();
+  await page.getByRole('link', { name: '返回首页 →' }).click();
+  await expect(page.getByRole('heading', { name: student ? '课程中心' : '班级与课程' })).toBeVisible();
+});
+
+test('course discovery leads into class tasks on mobile', async ({ page }, info) => {
+  test.skip(info.project.name !== 'student');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByRole('search')).toBeVisible();
+  await expect(page.getByRole('main').getByText('职业技能学习与班级教学', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: '我的班级', exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?redirect=(?:%2F|\/)classrooms/i);
+  await login(page, 'student');
+  await page.getByRole('link', { name: '继续学习 →', exact: true }).click();
+  await page.getByRole('link', { name: '进入我的班级 →' }).click();
+  await expect(page.getByRole('heading', { name: '我的班级', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test('login explains invalid credentials and allows recovery', async ({ page }, info) => {
   const role = info.project.name === 'student' ? 'student' : 'admin';
   await page.goto(role === 'student' ? '/login' : '/');
   const submit = page.getByRole('button', {
-    name: role === 'student' ? '登录' : '登录管理端',
+    name: role === 'student' ? '登录' : '登录工作台',
     exact: true,
   });
   await expect(submit).toBeDisabled();
@@ -208,6 +232,9 @@ test('private note filters use enrolled course names', async ({ page }, info) =>
 test('dashboard quick actions and real-data details remain usable', async ({ page }, info) => {
   test.skip(info.project.name !== 'admin');
   await login(page, 'admin');
+  await expect(page.getByRole('region', { name: '班级概览' })).toContainText(/已发布\s*\d+\s*班/);
+  await expect(page.getByRole('navigation', { name: '教学管理' }).getByRole('link', { name: '班级教务 →' }))
+    .toHaveAttribute('href', '/classrooms');
   await expect(page.locator('.metric-card')).toHaveCount(5);
   await page.getByRole('button', { name: '查看明细', exact: true }).click();
   await expect(page.locator('.el-table')).toBeVisible();
