@@ -2,11 +2,13 @@
 
 默认本机部署使用模拟支付、短信和本地视频。独立商业部署包提供真实渠道、云媒资及安全配置，生产容量、跨主机恢复和多节点切换按目标环境验收，详见[商业化运行手册](commercial-ha.md)。
 
+[升级已有部署](#升级已有部署) · [备份与恢复点](#备份状态空间与计划任务) · [本机监控](#本机监控) · [失败处理](#失败发现与管理处理)
+
 ## 业务变化
 
 - 分类禁用与关联已上架课程的下架在同一事务内完成，任一失败回滚。订单事务中的购物车清理失败直接传播，订单、明细和本地结算事件一起回滚。
 - MFA 设置仅对明确的凭据及权限拒绝累计失败；身份服务不可用不计为凭据失败。登录始终调用必需的 MFA 组件，由组件按配置判断是否需要验证。
-- 网关仅从明确配置的 Nginx 地址接受单跳客户端地址和协议；不信任直连请求的转发头。DNS 更新失败时取消旧信任，本地 HTTP 刷新 Cookie 仍可用，正式安全配置可通过 `zxt.auth.cookie.require-secure=true` 强制 Secure。
+- 网关仅从明确配置的 Nginx 地址接受单跳客户端地址和协议；不信任直连请求的转发头。DNS 更新失败时取消旧信任。刷新 Cookie 始终带有 `Secure` 属性。Chromium 和 Firefox 对 HTTP 回环地址有特殊处理，WebKit 在该地址不会发送刷新 Cookie。三种浏览器都需要正常续期时，请[配置 HTTPS](runtime-credential-security.md#https)。
 - 优惠全额抵扣后按 `PAYED/ZERO` 成交，不创建支付流水；通过原 `order.pay` 事件确认优惠券和学习权益。零金额退款沿用申请／审批，本地完成退款和撤权，不请求渠道退款。
 - 支付核对校验渠道单号、实际金额与成功时间。持久任务每批最多 100 单，失败退避，核对过期／关闭支付单，七天后转待人工处理。关闭业务订单发现已付仍记录冲突，不自动恢复订单或退款。
 - 管理端「可靠性与补偿」可查看渠道异常、记录处理依据和重试 DEAD 核对任务。操作校验管理员权限和版本；处理记录保留原资金事实，并关联实际核对依据。
@@ -21,7 +23,7 @@
 
 不要重新执行 `setup.py prepare` 或首次初始化，不要覆盖既有 `.env`、密钥及数据卷。
 
-`upgrade_existing.py deploy` 的 `--backup` 参数必须指向目标部署下经过校验的完整停写备份。维护窗口可按既定策略执行一次性手动备份，自动计划任务可保持停用。执行升级前，核对备份时间、部署归属及对应镜像；已有业务写入时，应为本次切换重新创建恢复点。
+`upgrade_existing.py deploy` 的 `--backup` 参数必须指向目标部署下经过校验的完整停写备份。执行升级前，核对备份时间、部署归属及对应镜像。
 
 本机日常更新及恢复点状态见[备份状态、空间与计划任务](#备份状态空间与计划任务)，以往部署结果见[交付索引](../deploy/compact/reports/README.md)。
 
@@ -38,7 +40,7 @@ python deploy/compact/brand_migration.py --home deploy/compact --apply
 
 计划或应用失败时保留原配置、备份与诊断材料，修复后重新生成计划；不要用首次初始化覆盖已有配置，也不要为改名重建数据卷。这份配置原件备份不等同完整数据备份，后续发布仍遵循下面的受控升级流程。
 
-1. 保存当前未提交改动。需要新恢复点时，在维护窗口运行 `python deploy/compact/backup.py`，等待完整备份和镜像归档校验成功。核对命令输出或 `.local/ops-status/backup.json` 中的 `lastBundle`，将本次完整备份目录用于 `--backup`。
+1. 保存当前未提交改动。在本次切换的维护窗口运行 `python deploy/compact/backup.py`，等待完整备份和镜像归档校验成功。核对命令输出或 `.local/ops-status/backup.json` 中的 `lastBundle`，将本次完整备份目录用于 `--backup`。
 2. 提交本次生产源码，运行 `python deploy/compact/setup.py build` 重建全部七个应用／网页镜像。
 3. 运行 `python deploy/compact/upgrade_existing.py stage`，取得已验证候选目录。候选包含源码与七镜像绑定，不修改现有运行部署。
 4. 在独立副本验证新迁移及受影响链路，保留原数据与媒体；随后用以下入口停写、增量迁移、更新配置和镜像：
@@ -55,17 +57,17 @@ python deploy/compact/upgrade_existing.py deploy --candidate <本项目.local/ca
 
 ## 备份状态、空间与计划任务
 
-截至 2026-12-13，[preview.12](releases/v0.1.0-preview.12.md) 验收后，本机两套停写备份及配套离线镜像已移入回收站。自动备份计划任务为 `Disabled`，项目目录内没有完整恢复点。日常数据卷和媒资仍供运行使用。
+2026-12-14 [preview.13 升级验收](releases/v0.1.0-preview.13.md#本机升级验收)结束时，本机保留了**切换前**的停写备份、包含 14 个镜像的配套归档、私有配置和四个卷的冷快照。自动备份计划任务仍为 `Disabled`。12 月 13 日移入回收站的两套旧包不计入可用恢复点。
+
+核对恢复材料时，先从部署目录下的 `.local/ops-status/backup.json` 读取 `lastBundle`，再检查实际数据包和 `.local/current-runtime-backup/recovery.json`。确认数据包路径、清单摘要、镜像 ID 及归档摘要匹配。状态文件可能沿用旧的保留数量，不能单凭计数判断能否恢复。具体命令见[备份与独立恢复](../deploy/compact/README.md#备份与独立恢复)。
 
 每次升级本机 `tianji-compact` 前，须在维护窗口为当前切换创建完整停写备份，并校验数据包及配套离线镜像归档。升级应用时，将这次的备份目录传给 `upgrade_existing.py deploy --backup`。手动备份允许自动计划任务继续停用。
 
 Docker 导出的 OCI 归档有时会把构建证明和镜像并列放入 `index.json`。校验器逐项核对镜像清单、内容摘要与平台，并检查独立证明的 in-toto 声明是否指向已记录的镜像。该检查确认归档内的对应关系，不验证签发者身份。缺失镜像、多余的可执行镜像或归属不符的证明都会导致校验失败。
 
-计划任务启停以任务计划程序为准。在部署目录中，最近一次备份记录可从 `.local/ops-status/backup.json` 查询，使用前核对 `.local/backup/` 下的完整数据包，以及 `.local/current-runtime-backup/` 下对应的镜像归档和 `recovery.json`。状态记录可能早于材料退役，恢复前须校验实际文件。
-
 手动完整备份：`python deploy/compact/backup.py`。`--online` 仅是部分在线导出，不计入完整备份成功记录。默认完整备份短暂停止原本运行的业务和网页，捕获 MySQL、Redis、RabbitMQ、配置、签名密钥及真实媒体字节，校验后恢复原状态。
 
-Windows 注册：`powershell -NoProfile -File deploy/compact/register_backup_task.ps1`。新部署的默认任务名为 `Zhixuetang-Backup-zhixuetang-compact`。已有 `Tianji-Backup-<项目名>` 时沿用其名称，再次注册会更新同名任务；采用当前登录用户的有限权限，不保存账户密码。主机时区要求北京时间。Python 安装目录须包含 `pythonw.exe`；任务通过它无窗口启动，备份工作进程及其命令使用隐藏控制台，避免每次检查弹出终端。停用可在 Windows 任务计划程序禁用该任务。
+计划任务启停以 Windows 任务计划程序为准。注册命令为 `powershell -NoProfile -File deploy/compact/register_backup_task.ps1`。新部署的默认任务名为 `Zhixuetang-Backup-zhixuetang-compact`。已有 `Tianji-Backup-<项目名>` 时沿用其名称，再次注册会更新同名任务；采用当前登录用户的有限权限，不保存账户密码。主机时区要求北京时间。Python 安装目录须包含 `pythonw.exe`；任务通过它无窗口启动，备份工作进程及其命令使用隐藏控制台，避免每次检查弹出终端。停用可在 Windows 任务计划程序禁用该任务。
 
 - 每日 03:30 到期，每 15 分钟检查一次欠缺备份；成功后当日跳过。03:30 是计划时间，电脑、当前用户会话或 Docker 不可用时无法保证准点执行，条件恢复后补执行。检查进程会退出，不保留常驻 Python 进程。
 - Docker Desktop 关闭：记录 `SKIPPED_DOCKER_UNAVAILABLE`，不启动 Docker Desktop，也不追加失败日志。
@@ -88,7 +90,12 @@ Windows 注册：`powershell -NoProfile -File deploy/compact/register_backup_tas
 | Alertmanager | http://127.0.0.1:24591/ | 本机告警状态，48 小时保留                                                          |
 | Grafana      | http://127.0.0.1:24592/ | 预置 Zhixuetang Reliability 面板，用户 `zhixuetang`                                        |
 
-Grafana 密码读取本机 `.env` 的 `ACCEPTANCE_GRAFANA_PASSWORD`；采集令牌仅保存在忽略目录，业务指标接口继续要求内部凭证。告警覆盖模块不可用、事件积压、失败持久任务、渠道核对异常和过去赛季阻塞。备份启用时另监测实际备份失败和超过 26 小时未成功完整备份；当前本机自动备份计划与对应监控告警已停用，面板显示停用状态。
+按[运行凭据说明](runtime-credential-security.md#新建环境的宿主凭据)，在受控会话中通过 `secret_store.environment(home)` 读取 `ACCEPTANCE_GRAFANA_PASSWORD`，其中 `home` 为部署目录。新部署从 `.local/environment.enc` 解密，旧部署可沿用原有的 `.env`。新部署的 Prometheus 从环境接收采集令牌，在容器内的临时文件系统中供采集进程读取。
+
+监控覆盖模块不可用、事件积压、持久任务失败、渠道核对异常和过去赛季阻塞。**停用自动备份任务不会停用 Prometheus 告警。** 监控运行并取得指标时，[备份规则](../deploy/compact/observability/alerts.yml)按以下条件触发：
+
+- `BackupFailed` 在最近失败时间晚于最近成功时间并持续 1 分钟时触发。
+- `BackupStale` 在距上次完整备份成功超过 26 小时且该条件持续 5 分钟时触发。仅执行一次手动备份的部署也可能收到该告警。
 
 告警只在本机展示，没有邮件、Webhook 或其他外部通知。Docker 全部关闭时监控也关闭；重新运行后会反映启用中的监测项和未处理故障。健康检查并不会自动重启卡死的应用，需要查看告警和业务事实再处理。
 

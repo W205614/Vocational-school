@@ -22,6 +22,8 @@
 
 例如，管理员开班并分配教师后，学生可从课程详情入班。教师发布班级作业，学生提交作品，教师批改后学生可查看评语。具体权限和结班规则见[班级教务](docs/classroom-teaching.md)。
 
+同一课程的不同班级分别安排作业和考试。学生转班后保留课程进度，仍可查看原班已发布的成绩。视频小节按服务端累计的有效播放时长判定完成，拖动进度条只改变续播位置。考试评分完成后，学生可以复习错题，在「积分与签到」查看学习奖励。详见[学习与教学使用说明](docs/learning-experience.md)。
+
 ## 获取方式与发布状态
 
 最新源码预览为 [v0.1.0-preview.13](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.13)。本版更新 MySQL、Elasticsearch 和 Grafana 的系统包，以及新安装的监控组件版本。学习与教学功能沿用 [preview.11](docs/releases/v0.1.0-preview.11.md)。升级步骤与剩余风险见 [preview.13 版本说明](docs/releases/v0.1.0-preview.13.md)。`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
@@ -62,7 +64,7 @@ npm --prefix frontend ci
 按顺序逐条执行；某一步报错时先处理错误，再继续：
 
 ```powershell
-# 校验并构建两套基础设施补丁镜像，生成绑定实际镜像 ID 的本地配置
+# 构建 MySQL、Elasticsearch 和 Grafana 三个补丁镜像，再将镜像 ID 写入本地配置
 python deploy/compact/security_images.py
 python deploy/compact/setup.py prepare --security-images
 
@@ -163,15 +165,19 @@ python deploy/compact/setup.py up
 
 首次读代码可跟着[视频进度保存路径](docs/project-structure.md#视频进度如何保存)，从学生页面走到数据库和测试。
 
-默认调用关系为双端网页 → API 网关 → 四组组合应用；MySQL 存储业务状态，Redis 提供缓存和任务协调，RabbitMQ 承载可靠消息，Elasticsearch 提供课程搜索。模块装配、Outbox／Inbox 与事务边界见[架构图和源码阅读路径](docs/project-structure.md#默认部署的调用关系)。
+默认调用关系为双端网页 → API 网关 → 四组组合应用；MySQL 存储业务状态，Redis 提供缓存和任务协调，RabbitMQ 承载可靠消息，Elasticsearch 提供课程搜索。跨模块消息通过 Outbox 记录待发送事件，接收方通过 Inbox 去重。模块装配与事务边界见[架构图和源码阅读路径](docs/project-structure.md#默认部署的调用关系)。
 
 ## 验证与已知边界
 
-[preview.12 本机验收](docs/releases/v0.1.0-preview.12.md#本机验收)核对了 240 张表的校验值，验证了课程搜索、三种角色的查询和双端 6 个页面视图。应用沿用 [preview.11](docs/releases/v0.1.0-preview.11.md#部署和验证)，该版回归覆盖切班、答疑、批改、退款后班籍和成绩查询。浏览器验证使用隔离账号和模拟支付。
+[preview.13 本机验收](docs/releases/v0.1.0-preview.13.md#本机升级验收)在基础设施升级后核对了 240 张表和 385 个媒资文件。14 个服务健康，课程搜索、三种角色的 9 项查询及双端首页和静态资源检查通过。
+
+[preview.12 本机验收](docs/releases/v0.1.0-preview.12.md#本机验收)覆盖双端 6 个页面视图。应用沿用 [preview.11](docs/releases/v0.1.0-preview.11.md#部署和验证)，该版回归覆盖切班、答疑、批改、退款后班籍和成绩查询。浏览器验证使用隔离账号和模拟支付。
 
 早期版本的恢复演练和业务回归见[历版说明](docs/README.md#当前交付记录)和[专项验收](docs/README.md#历史专项验收)。
 
 源码检查结果见 [GitHub Actions](https://github.com/W205614/Vocational-school/actions)。在本地复现可从[贡献指南](CONTRIBUTING.md#修改与验证)进入前端检查及隔离回归。
+
+[账户隐私功能](docs/production-readiness.md#完整隐私导出与审批清理)支持跨业务域导出和清理审批。
 
 项目已提供支付宝、阿里云短信和腾讯 COS 适配。真实供应商、云环境、容量、高可用与容灾仍待验收，接入条件见[生产就绪说明](docs/production-readiness.md)。
 

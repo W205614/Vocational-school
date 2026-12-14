@@ -1,5 +1,7 @@
 # 部署与专项验收索引
 
+[preview.13](../../../docs/releases/v0.1.0-preview.13.md) 记录数据库、搜索和监控补丁，以及[本机切换后的数据、服务与监控检查](../../../docs/releases/v0.1.0-preview.13.md#本机升级验收)。
+
 [preview.12](../../../docs/releases/v0.1.0-preview.12.md) 记录 MySQL 和 Elasticsearch 补丁、镜像复扫和本机验收。应用功能与回归范围见 [preview.11](../../../docs/releases/v0.1.0-preview.11.md)。其他版本见[历版说明](../../../docs/README.md#当前交付记录)。
 
 核对已有环境时，请查看部署目录下的 `.local/compose.runtime.yaml`、`.local/build-source.json` 和对应的验收记录。提交源码或文档不会自动更新运行镜像。升级前按[运维说明](../../../docs/stability-operations.md#备份状态空间与计划任务)检查备份和配套镜像。
