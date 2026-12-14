@@ -7,7 +7,7 @@
 | 工具                                                               | 用途                                                                               |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | `enable_tls.py` | 配置操作者提供的网页 TLS 证书，见[凭据与 HTTPS](../../docs/runtime-credential-security.md) |
-| `security_images.py` | 构建锁定的 MySQL 和 Elasticsearch 补丁镜像，供新安装或已验证的补丁升级使用 |
+| `security_images.py` | 构建锁定的 MySQL、Elasticsearch 和 Grafana 补丁镜像，供新安装或已验证的补丁升级使用 |
 | `setup.py prepare --security-images`、`setup.py init` | 仅供全新部署，依次生成配置、绑定补丁镜像并初始化合成数据 |
 | `setup.py build` | 从已提交的源码构建应用和网页镜像 |
 | `setup.py up`、`setup.py stop` | 按当前部署的项目名和凭据启动、停止服务，保留数据 |

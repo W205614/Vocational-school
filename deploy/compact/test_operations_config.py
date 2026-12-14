@@ -122,6 +122,16 @@ class OperationsConfigurationTest(unittest.TestCase):
         ]
         return result
 
+    def test_monitor_defaults_match_public_template_and_keep_existing_images(self):
+        template = yaml.safe_load(Path(__file__).with_name('compose.yaml').read_text(encoding='utf8'))
+        fresh = observability(self.compose())
+        for name in MONITORS:
+            self.assertEqual(template['services'][name]['image'], fresh['services'][name]['image'])
+            fresh['services'][name]['image'] = 'sha256:' + 'a' * 64
+        existing = observability(fresh)
+        for name in MONITORS:
+            self.assertEqual('sha256:' + 'a' * 64, existing['services'][name]['image'])
+
     def test_hardening_keeps_images_data_and_limits_observability(self):
         original = self.compose()
         before = copy.deepcopy(original)

@@ -16,7 +16,7 @@ from urllib.request import urlopen
 RECIPES = Path(__file__).resolve().with_name('security-images')
 LOCK_FILE = RECIPES / 'inputs.json'
 LOCK = json.loads(LOCK_FILE.read_text(encoding='utf8'))
-SERVICES = ('mysql', 'elasticsearch')
+SERVICES = ('mysql', 'elasticsearch', 'grafana')
 INPUT_LABEL = 'io.zhixuetang.infra.inputs'
 
 
@@ -133,8 +133,9 @@ def build(service, no_cache):
     spec = LOCK[service]
     with TemporaryDirectory(prefix='zxt-security-') as temporary:
         directory = Path(temporary).resolve()
-        rpms = directory / 'rpms'
-        rpms.mkdir()
+        package_type = 'apks' if service == 'grafana' else 'rpms'
+        packages = directory / package_type
+        packages.mkdir()
         if service == 'mysql':
             wheels = directory / 'wheels'
             wheels.mkdir()
@@ -142,7 +143,7 @@ def build(service, no_cache):
             download_wheels(wheels, spec['wheels'])
             (directory / '.dockerignore').write_text('source/\ndownloads.txt\n', encoding='utf8')
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(lambda package: download(package, rpms), spec['rpms']))
+            list(pool.map(lambda package: download(package, packages), spec[package_type]))
         command = ['docker', 'build', '--platform', LOCK['platform'], '--network', 'none']
         if no_cache:
             command.append('--no-cache')

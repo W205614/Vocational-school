@@ -10,9 +10,9 @@ import yaml
 
 MONITORS = {'prometheus', 'alertmanager', 'grafana'}
 IMAGES = {
-    'prometheus': 'prom/prometheus:v3.15.0',
-    'alertmanager': 'prom/alertmanager:v0.34.1',
-    'grafana': 'grafana/grafana:13.2.4',
+    'prometheus': 'prom/prometheus:v3.17.0',
+    'alertmanager': 'prom/alertmanager:v0.35.1',
+    'grafana': 'grafana/grafana:13.4.0',
 }
 LOGGING = {'driver': 'local', 'options': {'max-size': '10m', 'max-file': '3'}}
 

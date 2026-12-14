@@ -589,8 +589,6 @@ def prepare(infrastructure_images=None):
     infrastructure['elasticsearch']['volumes'] = [
         'compact_search_v9:/usr/share/elasticsearch/data'
     ]
-    for service, image in (infrastructure_images or {}).items():
-        infrastructure[service]['image'] = image
     for group in list(GROUPS) + ['gateway']:
         from application_layout import application_mounts, application_dependencies
 
@@ -659,6 +657,8 @@ def prepare(infrastructure_images=None):
         },
         OFFSET,
     )
+    for service, image in (infrastructure_images or {}).items():
+        compose['services'][service]['image'] = image
     active_compose(BASE).write_text(
         yaml.safe_dump(compose, sort_keys=False), encoding='utf8'
     )

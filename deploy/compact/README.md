@@ -38,7 +38,9 @@
 
 按[首次部署](../../README.md#全新环境准备)依次安装依赖、构建补丁镜像、生成配置、初始化、构建应用、启动并同步搜索。仅对空环境执行 `prepare` 和 `init`。如需三种浏览器完整的刷新流程，在首次启动网页前配置 [HTTPS](../../docs/runtime-credential-security.md#https)。
 
-补丁构建适用于 Linux amd64 容器。[锁文件](security-images/inputs.json)固定上游镜像摘要、`gosu` 源码和 Go 版本以及 RPM、Python wheel 的 SHA-256。新环境使用 `prepare --security-images` 读取本机构建的镜像 ID。
+补丁构建适用于 Linux amd64 容器。[锁文件](security-images/inputs.json)固定上游镜像摘要、`gosu` 源码和 Go 版本以及 RPM、APK、Python wheel 的 SHA-256。新环境使用 `prepare --security-images` 绑定 MySQL、Elasticsearch 和 Grafana 三个本地补丁镜像的 ID。直接使用公共模板不会应用这三套补丁。
+
+[preview.13](../../docs/releases/v0.1.0-preview.13.md) 在下述补丁基础上更新 RPM、GLib 和 libmodulemd 等系统包。新安装使用 Prometheus 3.17.0、Alertmanager 0.35.1 和 Grafana 13.4.0。Grafana 补丁镜像另含 BusyBox、OpenSSL 和 zlib 更新。
 
 2026-12-13 的补丁保持 MySQL 8.4.13 和 Elasticsearch 9.6.0，更新 MySQL 镜像的 [OpenSSL](https://linux.oracle.com/errata/ELSA-2026-111468.html) 和 Elasticsearch 镜像的 [glibc](https://access.redhat.com/security/cve/cve-2026-136270)。课程搜索不依赖 Watcher 或 ES|QL 外部数据源，补丁镜像默认关闭这两项功能。升级后在 `/_nodes/settings?flat_settings=true` 中核对 `xpack.watcher.enabled` 和 `esql.federation.enabled` 均为 `false`。相关 Java 包仍随 Elasticsearch 分发，需跟踪上游修复并复扫。
 
@@ -86,7 +88,7 @@ python deploy/compact/setup.py stop
 
 先在维护窗口创建并校验本项目的完整停写备份和配套离线镜像。保留私有配置、项目名、端口、数据卷和媒资。不要用重新初始化代替升级。
 
-- **仅安装 preview.12 补丁**时，保留 preview.11 的七个应用和网页镜像。按[版本说明](../../docs/releases/v0.1.0-preview.12.md#获取与升级)在隔离环境验证兼容性、搜索和登录后，仅切换 MySQL 与 Elasticsearch 的镜像 ID。
+- **仅安装 preview.13 补丁**时，保留 preview.11 的七个应用和网页镜像。按[版本说明](../../docs/releases/v0.1.0-preview.13.md#获取与升级)验证数据兼容性、搜索、登录和监控，再切换需要更新的镜像。不要覆盖已有的私有运行配置。
 - **升级应用**时，按[稳定性与运维](../../docs/stability-operations.md#升级已有部署)完成构建、候选验证和受控部署。仅在需要时执行下列旧版配置迁移。数据库增量迁移由受控部署执行。
 
 ### 保留旧版运行配置
@@ -220,7 +222,7 @@ CI 的 `backend`、`frontend`、`compact-browser` 分别验证后端与部署工
 
 历史切换必须先在独立副本验证迁移和接口一致性，再安排停写窗口：停止旧入口的写请求、旧后台任务及消费者，检查数据库操作/Outbox 和 RabbitMQ 积压，取得一致备份，恢复到目标，完成行数、媒资和关键业务校验后切换路由。保留原镜像及配置。新实例发生写入后，回退必须让旧代码兼容读取当前数据或先做增量回迁；禁止用切换前备份覆盖新订单、评分、退款等数据。新旧消费者不能同时消费同一业务队列。
 
-推荐的 `prepare --security-images` 使用 [preview.12 补丁镜像](../../docs/releases/v0.1.0-preview.12.md)，Elasticsearch 为 9.6.0。未指定该参数的普通模板使用 9.5.5。`search_transition.py` 的两个目标版本为 9.5.5 和 7.17.29，仅供隔离切换验证，不能用来安装 preview.12 补丁。切换验证需暂停写入及相关消费者，创建新卷，从 MySQL 重建并核对元数据、销售数和财务事实。
+推荐的 `prepare --security-images` 使用 [preview.13 补丁镜像](../../docs/releases/v0.1.0-preview.13.md)，Elasticsearch 为 9.6.0。未指定该参数的普通模板使用 9.5.5。`search_transition.py` 的两个目标版本为 9.5.5 和 7.17.29，仅供隔离切换验证，不能用来安装 9.6.0 补丁。切换验证需暂停写入及相关消费者，创建新卷，从 MySQL 重建并核对元数据、销售数和财务事实。
 
 本机使用模拟支付，真实支付适配器未启用。真实渠道使用受保护的独立配置与有效凭据，按[生产部署说明](../production/README.md)和[商业化运行手册](../../docs/commercial-ha.md)分别验证签名、回调、结算与退款。
 

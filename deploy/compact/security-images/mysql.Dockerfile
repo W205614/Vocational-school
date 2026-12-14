@@ -6,6 +6,10 @@ RUN --mount=type=bind,source=rpms,target=/tmp/rpms,ro \
         rpm --checksig -v "$package" | grep -E 'Signature.*: OK'; \
     done; \
     rpm -Uv /tmp/rpms/*.rpm; \
+    for package in rpm rpm-libs; do \
+        test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$package")" = '4.16.1.3-45.el9_9'; \
+    done; \
+    test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' glib2)" = '2.68.4-29.el9_9.2'; \
     for package in openssl openssl-libs; do \
         test "$(rpm -q --qf '%{EPOCH}:%{VERSION}-%{RELEASE}' "$package")" = '1:3.5.10-1.0.1.el9_9'; \
     done; \
