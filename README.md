@@ -24,7 +24,7 @@
 
 ## 获取方式与发布状态
 
-最新源码预览为 [v0.1.0-preview.12](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.12)。本版更新 MySQL 和 Elasticsearch 镜像的系统安全补丁，沿用 [preview.11 的学习与教学功能](docs/releases/v0.1.0-preview.11.md)。升级步骤和仍需跟踪的 6 条高危记录见 [preview.12 版本说明](docs/releases/v0.1.0-preview.12.md)。`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
+最新源码预览为 [v0.1.0-preview.13](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.13)。本版更新 MySQL、Elasticsearch 和 Grafana 的系统包，以及新安装的监控组件版本。学习与教学功能沿用 [preview.11](docs/releases/v0.1.0-preview.11.md)。升级步骤与剩余风险见 [preview.13 版本说明](docs/releases/v0.1.0-preview.13.md)。`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 | 方式 | 当前状态与用途 |
 | --- | --- |
@@ -51,7 +51,7 @@
 本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。补丁构建锁定 `linux/amd64`。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
 
 ```powershell
-git clone --branch v0.1.0-preview.12 https://github.com/W205614/Vocational-school.git
+git clone --branch v0.1.0-preview.13 https://github.com/W205614/Vocational-school.git
 cd Vocational-school
 python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci

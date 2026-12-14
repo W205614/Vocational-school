@@ -10,6 +10,11 @@ RUN --mount=type=bind,source=rpms,target=/tmp/rpms,ro \
         rpm --checksig -v "$package" | grep -E 'Signature.*: OK'; \
     done; \
     rpm -Uv /tmp/rpms/*.rpm; \
+    for package in rpm rpm-libs; do \
+        test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$package")" = '4.16.1.3-45.el9_9'; \
+    done; \
+    test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' glib2)" = '2.68.4-29.el9_9.2'; \
+    test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' libmodulemd)" = '2.13.0-3.el9_9'; \
     for package in glibc glibc-common glibc-minimal-langpack; do \
         test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$package")" = '2.34-290.el9_9.2'; \
     done; \
