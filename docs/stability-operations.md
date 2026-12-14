@@ -59,6 +59,8 @@ python deploy/compact/upgrade_existing.py deploy --candidate <本项目.local/ca
 
 每次升级本机 `tianji-compact` 前，须在维护窗口为当前切换创建完整停写备份，并校验数据包及配套离线镜像归档。升级应用时，将这次的备份目录传给 `upgrade_existing.py deploy --backup`。手动备份允许自动计划任务继续停用。
 
+Docker 导出的 OCI 归档有时会把构建证明和镜像并列放入 `index.json`。校验器逐项核对镜像清单、内容摘要与平台，并检查独立证明的 in-toto 声明是否指向已记录的镜像。该检查确认归档内的对应关系，不验证签发者身份。缺失镜像、多余的可执行镜像或归属不符的证明都会导致校验失败。
+
 计划任务启停以任务计划程序为准。在部署目录中，最近一次备份记录可从 `.local/ops-status/backup.json` 查询，使用前核对 `.local/backup/` 下的完整数据包，以及 `.local/current-runtime-backup/` 下对应的镜像归档和 `recovery.json`。状态记录可能早于材料退役，恢复前须校验实际文件。
 
 手动完整备份：`python deploy/compact/backup.py`。`--online` 仅是部分在线导出，不计入完整备份成功记录。默认完整备份短暂停止原本运行的业务和网页，捕获 MySQL、Redis、RabbitMQ、配置、签名密钥及真实媒体字节，校验后恢复原状态。
