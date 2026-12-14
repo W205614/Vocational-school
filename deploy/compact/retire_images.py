@@ -54,7 +54,7 @@ def verify_descriptor_graph(archive, expected, configs, platforms):
         raise RuntimeError('Recorded image platforms are required for OCI archives')
     index = json.load(archive.extractfile('index.json'))
     descriptors = index.get('manifests', [])
-    if {item['digest'] for item in descriptors} != set(expected):
+    if not set(expected).issubset(item['digest'] for item in descriptors):
         raise RuntimeError('Archived image roots differ from the removal inventory')
     checked = set()
 
@@ -75,6 +75,30 @@ def verify_descriptor_graph(archive, expected, configs, platforms):
                 )
             checked.add(digest)
         return member
+
+    def verify_attestation(item):
+        # Docker may export an in-toto statement beside its image in index.json.
+        subject = item.get('annotations', {}).get('io.containerd.manifest.subject')
+        if subject not in expected or item.get('mediaType') != 'application/vnd.oci.image.manifest.v1+json':
+            raise RuntimeError('Unexpected image root in archive')
+        with archive.extractfile(blob(item)) as source:
+            manifest = json.load(source)
+        if 'manifests' in manifest or not manifest.get('layers'):
+            raise RuntimeError('Expected a nonempty attestation manifest')
+        with archive.extractfile(blob(manifest['config'])) as source:
+            config = json.load(source)
+        if config.get('architecture') != 'unknown' or config.get('os') != 'unknown':
+            raise RuntimeError('Unexpected executable platform in an attestation')
+        for layer in manifest['layers']:
+            if layer['mediaType'] != 'application/vnd.in-toto+json':
+                raise RuntimeError('Unexpected attestation layer type')
+            with archive.extractfile(blob(layer)) as source:
+                statement = json.load(source)
+            if statement.get('_type') != 'https://in-toto.io/Statement/v0.1' or not any(
+                entry['digest'].get('sha256') == subject.split(':')[1]
+                for entry in statement['subject']
+            ):
+                raise RuntimeError('Attestation subject differs from the recorded image')
 
     def walk(item, platform, required=True):
         member = blob(item)
@@ -126,7 +150,10 @@ def verify_descriptor_graph(archive, expected, configs, platforms):
 
     reachable = set()
     for item in descriptors:
-        reachable.update(walk(item, platforms[item['digest']]))
+        if item['digest'] in expected:
+            reachable.update(walk(item, platforms[item['digest']]))
+        else:
+            verify_attestation(item)
     if reachable != configs:
         raise RuntimeError('Archive configs are not bound to the recorded image roots')
 

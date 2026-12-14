@@ -150,6 +150,36 @@ class ImageRetirementTest(unittest.TestCase):
             platforms = {root['digest']: {'architecture': 'amd64', 'os': 'linux'}}
             write()
             self.assertEqual(64, len(verify_archive(path, {root['digest']}, platforms)))
+
+            def sibling(subject, config=attestation_config):
+                statement = document({
+                    '_type': 'https://in-toto.io/Statement/v0.1',
+                    'subject': [{'digest': {'sha256': subject.split(':')[1]}}],
+                })
+                statement['mediaType'] = 'application/vnd.in-toto+json'
+                proof = document({'config': config, 'layers': [statement]})
+                proof['mediaType'] = 'application/vnd.oci.image.manifest.v1+json'
+                proof['annotations'] = {'io.containerd.manifest.subject': root['digest']}
+                return proof
+
+            proof = sibling(root['digest'])
+            contents['index.json'] = json.dumps({'manifests': [root, proof]}).encode()
+            write()
+            self.assertEqual(64, len(verify_archive(path, {root['digest']}, platforms)))
+            for unexpected in (
+                manifest,
+                sibling(manifest['digest']),
+                sibling(root['digest'], configuration),
+                {**proof, 'annotations': {'io.containerd.manifest.subject': manifest['digest']}},
+                {**proof, 'size': proof['size'] + 1},
+            ):
+                with self.subTest(extra=unexpected['digest']):
+                    contents['index.json'] = json.dumps({'manifests': [root, unexpected]}).encode()
+                    write()
+                    with self.assertRaises(RuntimeError):
+                        verify_archive(path, {root['digest']}, platforms)
+            contents['index.json'] = json.dumps({'manifests': [root]}).encode()
+            write()
             with self.assertRaises((RuntimeError, KeyError)):
                 verify_archive(
                     path,
