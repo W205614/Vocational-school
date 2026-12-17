@@ -38,7 +38,7 @@ zxt:
     title: 职学堂 - 促销中心接口文档
     description: 该服务包含用户优惠卷促销的各种辅助功能
     contact-name: 职学堂维护者
-    contact-url: https://github.com/W205614/Vocational-school
+    contact-url: https://github.com/WangJinyangX/Vocational-school
     version: v1.0
   jdbc:
     database: tj_promotion

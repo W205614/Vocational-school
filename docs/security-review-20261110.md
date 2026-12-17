@@ -30,9 +30,9 @@
 
 GET 请求告警及其隐式写入路径、Cookie 策略、必要的明文运行凭据存储，以及依赖／镜像发现仍分别调查，不因上述误报处置宣称全部告警归零。
 
-工程提交 [`31d89ad`](https://github.com/W205614/Vocational-school/commit/31d89adfbb9223aa73964d60525cacfddfa562a4) 已推送至默认分支 `dev`。[CodeQL 四语言分析](https://github.com/W205614/Vocational-school/actions/runs/42795338401)完成，前端路径告警由后续代码修正自动关闭，前端活动告警为 0；仓库整体仍有 16 条活动 CodeQL、1 条 Dependabot、0 条凭据告警。文件权限保护已经生效，但运行工具所需的明文文件仍有告警，不能写成加密或归零。
+工程提交 [`31d89ad`](https://github.com/WangJinyangX/Vocational-school/commit/31d89adfbb9223aa73964d60525cacfddfa562a4) 已推送至默认分支 `dev`。[CodeQL 四语言分析](https://github.com/WangJinyangX/Vocational-school/actions/runs/42795338401)完成，前端路径告警由后续代码修正自动关闭，前端活动告警为 0；仓库整体仍有 16 条活动 CodeQL、1 条 Dependabot、0 条凭据告警。文件权限保护已经生效，但运行工具所需的明文文件仍有告警，不能写成加密或归零。
 
-该提交的[前后端 CI 作业](https://github.com/W205614/Vocational-school/actions/runs/42795337567)通过；其中后端保留的 128 份测试 XML 没有失败或错误，各套件跳过项另行保留。[完整源码安全扫描](https://github.com/W205614/Vocational-school/actions/runs/42795337512)完成并失败，仍报告 1 条 LOW 的 XXL-JOB 发现，没有未完成扫描。完整隔离业务、三种浏览器及七镜像门禁的实际结果以同一工作流对应作业为准，不能由前后端作业通过推定整个工作流成功。
+该提交的[前后端 CI 作业](https://github.com/WangJinyangX/Vocational-school/actions/runs/42795337567)通过；其中后端保留的 128 份测试 XML 没有失败或错误，各套件跳过项另行保留。[完整源码安全扫描](https://github.com/WangJinyangX/Vocational-school/actions/runs/42795337512)完成并失败，仍报告 1 条 LOW 的 XXL-JOB 发现，没有未完成扫描。完整隔离业务、三种浏览器及七镜像门禁的实际结果以同一工作流对应作业为准，不能由前后端作业通过推定整个工作流成功。
 
 本机两个实际网页候选镜像全严重级别扫描均为零发现且没有扫描错误；随后候选和替换后的日常网页分别通过 53 项检查，含真实三角色只读请求、现存媒资 Range／错误签名拒绝，以及三个恶意 URL 参数检查。没有拦截或模拟 API 响应；正常登录仍写入会话和安全记录，没有创建订单、退款或考试夹具。仅替换 `web-student`、`web-admin`，其余 12 个容器的 ID 和镜像、业务聚合、12 库迁移账本、私有配置内容哈希、385 个媒资文件元数据保持。媒资没有重新全量校验内容哈希。正常 `setup.py up` 通过，最后 14 个日常容器恢复停止，两个临时候选网页容器已结束并移除；原网页镜像和运行配置原件保留，备份策略仍关闭。
 
@@ -51,7 +51,7 @@ GET 请求告警及其隐式写入路径、Cookie 策略、必要的明文运行
 
 依赖修正另通过 16 模块 Maven 定向构建、10 项离线支付验签／SDK 配置回归；该选定模块集的 302 组件 SBOM 复扫仅剩 XXL-JOB 一项。该本地 SBOM 不包含全部 33 模块，不能替代最终完整源码与镜像 CI。
 
-候选复扫继续发现 compact 的 Dockerfile 由 `setup.py` 独立生成，已在这个实际入口补充 PCRE2、zlib 更新；共享 JVM 模板和 worker 的修改继续保留。镜像中的 OGNL 3.4.4 来自 MyBatis 内嵌依赖，不能以单独覆盖 OGNL 坐标修复。尝试官方 MyBatis 3.6.0（内嵌 OGNL 3.4.16）时，虽然本机 33 模块打包和测试源码编译通过，但[准确提交的数据库 CI](https://github.com/W205614/Vocational-school/actions/runs/42783810048)在创建 `sqlSessionFactory` 时暴露 MyBatis-Plus 所需的旧 `MetaClass.forClass` API 不兼容。因此已撤销该版本覆盖，恢复框架管理的兼容版本，OGNL 发现继续保留。没有部署这批不兼容制品；后续需验证兼容的框架升级或维护可复现的上游补丁构建，不用 `-DskipTests` 成功替代真实兼容性。
+候选复扫继续发现 compact 的 Dockerfile 由 `setup.py` 独立生成，已在这个实际入口补充 PCRE2、zlib 更新；共享 JVM 模板和 worker 的修改继续保留。镜像中的 OGNL 3.4.4 来自 MyBatis 内嵌依赖，不能以单独覆盖 OGNL 坐标修复。尝试官方 MyBatis 3.6.0（内嵌 OGNL 3.4.16）时，虽然本机 33 模块打包和测试源码编译通过，但[准确提交的数据库 CI](https://github.com/WangJinyangX/Vocational-school/actions/runs/42783810048)在创建 `sqlSessionFactory` 时暴露 MyBatis-Plus 所需的旧 `MetaClass.forClass` API 不兼容。因此已撤销该版本覆盖，恢复框架管理的兼容版本，OGNL 发现继续保留。没有部署这批不兼容制品；后续需验证兼容的框架升级或维护可复现的上游补丁构建，不用 `-DskipTests` 成功替代真实兼容性。
 
 ## 告警与扫描边界
 
@@ -61,9 +61,9 @@ GET 请求告警及其隐式写入路径、Cookie 策略、必要的明文运行
 
 历史 Git 中另曾出现过真实支付私钥，其归属、使用和撤销情况仍未知，与上述两个标识符误报分开记录。当前跟踪源码不再携带该项；若曾用于真实商户，仍须由实际所有者在供应商侧核对并撤销／轮换。误报处置不能证明该历史私钥已撤销。
 
-首个修复提交 `cf45ed1` 的 CodeQL 分析完成时，未解决项为 32 条（含仍需复核的日志规则），Dependabot 剩 1 条，凭据当时仍 2 条；当时尚未作上述误报处置。该提交的[源码安全 CI](https://github.com/W205614/Vocational-school/actions/runs/42778020760)检出 19 条依赖发现，[候选镜像 CI](https://github.com/W205614/Vocational-school/actions/runs/42778020887)检出 817 条（771 MEDIUM、46 LOW），因此均未通过。它们按制品／包／CVE 分别计数，不能当作独立漏洞数量相加；其中 743 条未给出修复版本，多数属于 support 内的 FFmpeg 家族。
+首个修复提交 `cf45ed1` 的 CodeQL 分析完成时，未解决项为 32 条（含仍需复核的日志规则），Dependabot 剩 1 条，凭据当时仍 2 条；当时尚未作上述误报处置。该提交的[源码安全 CI](https://github.com/WangJinyangX/Vocational-school/actions/runs/42778020760)检出 19 条依赖发现，[候选镜像 CI](https://github.com/WangJinyangX/Vocational-school/actions/runs/42778020887)检出 817 条（771 MEDIUM、46 LOW），因此均未通过。它们按制品／包／CVE 分别计数，不能当作独立漏洞数量相加；其中 743 条未给出修复版本，多数属于 support 内的 FFmpeg 家族。
 
-后续工程提交 `765808b` 的[完整源码安全 CI](https://github.com/W205614/Vocational-school/actions/runs/42780132464)已完成扫描，依赖发现减至 1 条，仍为 XXL-JOB，无未完成扫描；该门禁仍失败。CodeQL 复扫未解决项为 31 条，尚未归零。最终候选镜像与默认分支 CI 仍按准确提交分别核对，不把本地编译、误报关闭或已有网页当作整体安全通过。不新增忽略或自动豁免规则。
+后续工程提交 `765808b` 的[完整源码安全 CI](https://github.com/WangJinyangX/Vocational-school/actions/runs/42780132464)已完成扫描，依赖发现减至 1 条，仍为 XXL-JOB，无未完成扫描；该门禁仍失败。CodeQL 复扫未解决项为 31 条，尚未归零。最终候选镜像与默认分支 CI 仍按准确提交分别核对，不把本地编译、误报关闭或已有网页当作整体安全通过。不新增忽略或自动豁免规则。
 
 XXL-JOB 的 [GHSA-f8vw-8vgh-22r9](https://github.com/advisories/GHSA-f8vw-8vgh-22r9) 描述示例 `httpJobHandler`。本机解析的 2.4.2 core JAR 未包含该示例类或方法引用；这只是适用性调查，尚未作为已修复漏洞或关闭告警的依据。跨版本升级还需核对执行器与调度中心的协议兼容性。
 

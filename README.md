@@ -26,13 +26,13 @@
 
 ## 获取方式与发布状态
 
-最新源码预览为 [v0.1.0-preview.13](https://github.com/W205614/Vocational-school/releases/tag/v0.1.0-preview.13)。本版更新 MySQL、Elasticsearch 和 Grafana 的系统包，以及新安装的监控组件版本。学习与教学功能沿用 [preview.11](docs/releases/v0.1.0-preview.11.md)。升级步骤与剩余风险见 [preview.13 版本说明](docs/releases/v0.1.0-preview.13.md)。`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
+最新源码预览为 [v0.1.0-preview.13](https://github.com/WangJinyangX/Vocational-school/releases/tag/v0.1.0-preview.13)。本版更新 MySQL、Elasticsearch 和 Grafana 的系统包，以及新安装的监控组件版本。学习与教学功能沿用 [preview.11](docs/releases/v0.1.0-preview.11.md)。升级步骤与剩余风险见 [preview.13 版本说明](docs/releases/v0.1.0-preview.13.md)。`pom.xml` 的 `1.0.0` 是独立的 Maven 构建版本。
 
 | 方式 | 当前状态与用途 |
 | --- | --- |
 | 从源码构建并运行 | 按[首次部署步骤](#全新环境准备)克隆发布源码，生成本地配置，用 Docker Compose 运行自建镜像 |
 | 跟进开发 | 克隆 `dev`，按[贡献指南](CONTRIBUTING.md)使用独立开发和验收环境 |
-| 查阅历史版本 | [GitHub Tags](https://github.com/W205614/Vocational-school/tags)保留各版源码，[历版说明](docs/README.md#当前交付记录)记录改动和验证范围 |
+| 查阅历史版本 | [GitHub Tags](https://github.com/WangJinyangX/Vocational-school/tags)保留各版源码，[历版说明](docs/README.md#当前交付记录)记录改动和验证范围 |
 
 项目按需维护，日常改动合入 `dev`。安全问题请通过[安全政策](SECURITY.md)中的私密渠道报告。
 
@@ -53,7 +53,7 @@
 本机日常环境实测平台为 Windows x86-64、Docker Desktop Linux 容器（`linux/amd64`）。补丁构建锁定 `linux/amd64`。ARM64 和 macOS 尚未完成整套启动验收。下列命令使用 Windows PowerShell，克隆后进入仓库根目录执行。
 
 ```powershell
-git clone --branch v0.1.0-preview.13 https://github.com/W205614/Vocational-school.git
+git clone --branch v0.1.0-preview.13 https://github.com/WangJinyangX/Vocational-school.git
 cd Vocational-school
 python -m pip install -r deploy/compact/requirements.txt
 npm --prefix frontend ci
@@ -175,7 +175,7 @@ python deploy/compact/setup.py up
 
 早期版本的恢复演练和业务回归见[历版说明](docs/README.md#当前交付记录)和[专项验收](docs/README.md#历史专项验收)。
 
-源码检查结果见 [GitHub Actions](https://github.com/W205614/Vocational-school/actions)。在本地复现可从[贡献指南](CONTRIBUTING.md#修改与验证)进入前端检查及隔离回归。
+源码检查结果见 [GitHub Actions](https://github.com/WangJinyangX/Vocational-school/actions)。在本地复现可从[贡献指南](CONTRIBUTING.md#修改与验证)进入前端检查及隔离回归。
 
 [账户隐私功能](docs/production-readiness.md#完整隐私导出与审批清理)支持跨业务域导出和清理审批。
 

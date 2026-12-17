@@ -4,7 +4,7 @@
 
 ## 报告安全问题
 
-如果发现潜在漏洞，请通过 [GitHub 私密漏洞报告](https://github.com/W205614/Vocational-school/security/advisories/new) 直接联系维护者。请勿在公开 Issue、Pull Request 或评论中披露漏洞细节。提交私密报告前，请移除凭据、个人资料和真实业务数据。
+如果发现潜在漏洞，请通过 [GitHub 私密漏洞报告](https://github.com/WangJinyangX/Vocational-school/security/advisories/new) 直接联系维护者。请勿在公开 Issue、Pull Request 或评论中披露漏洞细节。提交私密报告前，请移除凭据、个人资料和真实业务数据。
 
 私下报告建议包含受影响的提交或版本、运行模式、前置条件、最小复现步骤、影响及脱敏证据。使用隔离环境和合成数据验证；涉及真实支付、短信、云资源或他人数据时，先取得资源所有者授权。
 

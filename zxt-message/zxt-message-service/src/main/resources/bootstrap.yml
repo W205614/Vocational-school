@@ -32,7 +32,7 @@ zxt:
     title: 职学堂 - 消息中心接口文档
     description: 该服务用于站内信、通知管理、短信发送等功能
     contact-name: 职学堂维护者
-    contact-url: https://github.com/W205614/Vocational-school
+    contact-url: https://github.com/WangJinyangX/Vocational-school
     version: v1.0
   auth:
     resource:

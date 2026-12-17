@@ -34,7 +34,7 @@ zxt:
     title: 职学堂 - 权限微服务接口文档
     description: 该服务用于管理权限相关信息
     contact-name: 职学堂维护者
-    contact-url: https://github.com/W205614/Vocational-school
+    contact-url: https://github.com/WangJinyangX/Vocational-school
     version: v1.0
   auth:
     resource:
