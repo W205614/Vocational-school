@@ -15,7 +15,7 @@
 | [2026-11-28 preview.6](../../../docs/releases/v0.1.0-preview.6.md) | 三项数据库迁移、多班级教学与恢复演练 |
 | [2026-11-23 preview.4](../../../docs/releases/v0.1.0-preview.4.md) | 七个应用和网页镜像更新，无新增迁移 |
 | [2026-11-10 和 10-31 本机部署](../README.md#历史部署记录) | 双端网页定向升级，以及此前七个镜像更新后的数据核对、播放和续播 |
-| [2026-10-31 源码维护](https://github.com/W205614/Vocational-school/commit/c796f6709f1e17b7f933f5cda840f0350d550c48) | 共享播放连接租约、认证密钥维护和三引擎浏览器回归 |
+| [2026-10-31 源码维护](https://github.com/WangJinyangX/Vocational-school/commit/c796f6709f1e17b7f933f5cda840f0350d550c48) | 共享播放连接租约、认证密钥维护和三引擎浏览器回归 |
 | [2026-10-27 本机部署](current-deployment-20261026.md) | `f4ba96d` 的部署、登录和学习进度持久化 |
 | [2026-10-26 商业化工具](../../../docs/commercial-implementation-20261026.md) | 账户、隐私、云媒资和部署工具的本地验证，目标云环境仍待验收 |
 | [2026-10-26 真实课程](real-local-course-20261026.md) | 本地课程导入、时长探测、播放续签和四角色体验 |

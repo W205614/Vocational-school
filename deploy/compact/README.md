@@ -202,7 +202,7 @@ python deploy/compact/audit_smoke.py
 
 CI 的 `backend`、`frontend`、`compact-browser` 分别验证后端与部署工具、双端类型／单元／构建、合并启动及实际浏览器流程。Chromium 执行完整浏览器回归；Firefox、WebKit 各运行学生和管理端的核心流程，使用真实隔离后端验证会话续期、模拟支付与权益、笔记持久化和角色访问，并检查390像素布局。WebKit 桌面仿真不等同于真实 iOS／iPadOS 或系统 Safari 验收。三引擎报告分别写入 `.local/browser-result.json`、`browser-result-firefox.json`、`browser-result-webkit.json`，不相互覆盖。高级回归在临时环境创建合成历史展示及待发请求，真实应用完成考试、学习事件、扣库存发券并核对发放回执。自然月结算另由可控时钟及真实数据库边界测试验证，不修改主机时间。
 
-运行镜像、源码版本及打包产物分别查看本机 `.local/compose.runtime.yaml`、`.local/build-source.json` 和 `.local/package-source.json`，各批验证范围见[交付索引](reports/README.md)。CI 按提交 SHA 查看 [Reliability and frontend gates](https://github.com/W205614/Vocational-school/actions/workflows/reliability.yml) 与 [Production security](https://github.com/W205614/Vocational-school/actions/workflows/production-security.yml) 的实际运行结果。
+运行镜像、源码版本及打包产物分别查看本机 `.local/compose.runtime.yaml`、`.local/build-source.json` 和 `.local/package-source.json`，各批验证范围见[交付索引](reports/README.md)。CI 按提交 SHA 查看 [Reliability and frontend gates](https://github.com/WangJinyangX/Vocational-school/actions/workflows/reliability.yml) 与 [Production security](https://github.com/WangJinyangX/Vocational-school/actions/workflows/production-security.yml) 的实际运行结果。
 
 ### 性能与监控
 

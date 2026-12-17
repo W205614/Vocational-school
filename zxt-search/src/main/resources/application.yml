@@ -36,7 +36,7 @@ zxt:
     title: 职学堂 - 搜索系统接口文档
     description: 该服务包含课程搜索、兴趣推荐等相关功能
     contact-name: 职学堂维护者
-    contact-url: https://github.com/W205614/Vocational-school
+    contact-url: https://github.com/WangJinyangX/Vocational-school
     version: v1.0
     enableResponseWrap: true
   auth:
